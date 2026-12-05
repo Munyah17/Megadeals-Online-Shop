@@ -11,3 +11,15 @@
 
 .catalogue-toolbar{display:flex;justify-content:space-between;align-items:end;gap:25px;margin:45px 0 22px}.catalogue-toolbar h2{font:800 25px Manrope;color:var(--navy);margin:7px 0 3px}.catalogue-toolbar p{font-size:10px;color:var(--muted);margin:0}.catalogue-filters{display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end}.catalogue-filters button{border:1px solid var(--line);background:white;color:#637287;border-radius:20px;padding:8px 12px;font-size:10px;font-weight:700}.catalogue-filters button.active,.catalogue-filters button:hover{background:var(--navy);border-color:var(--navy);color:white}
 @media(max-width:760px){.catalogue-toolbar{display:block;margin:30px 0 18px}.catalogue-filters{justify-content:flex-start;flex-wrap:nowrap;overflow:auto;padding:12px 0 5px}.catalogue-filters button{white-space:nowrap}.catalogue-toolbar h2{font-size:21px}}
+
+
+/* Refined product cards and mobile navigation drawer */
+@media(max-width:680px){
+.header-main{justify-content:flex-start}.brand{margin-left:auto}.header-actions{margin-left:12px;gap:13px}
+.product-info{padding:9px}.product-name{min-height:32px;margin:4px 0;font-size:10px;line-height:1.4}.product-pricing{margin-top:5px}.add-btn{margin-top:8px}
+.main-nav{display:block;position:fixed;inset:0 auto 0 0;width:min(84vw,320px);height:100dvh;z-index:1000;background:var(--navy);color:#fff;transform:translateX(-105%);transition:transform .25s ease;overflow-y:auto;box-shadow:12px 0 35px #071b3540}
+.main-nav.nav-open{transform:translateX(0)}.nav-inner{height:auto;width:100%;min-height:100%;display:flex;align-items:stretch;flex-direction:column;padding:18px 18px 24px;gap:10px}
+.sidebar-close{display:flex;align-items:center;gap:10px;height:42px;padding:0 8px;border:0;border-bottom:1px solid #ffffff20;background:transparent;color:#dce7f1;text-align:left;font-size:12px;font-weight:700}.sidebar-close svg{width:18px}
+.all-cats{height:44px;justify-content:flex-start;border-radius:5px;padding:0 10px}.nav-links{display:flex;flex-direction:column;align-items:stretch;gap:0;height:auto}.nav-links a{height:47px;padding:0 10px;border-bottom:1px solid #ffffff15;font-size:13px}.nav-sell{justify-content:center;margin-top:10px;min-height:42px}
+}
+@media(min-width:681px){.sidebar-close{display:none}}
