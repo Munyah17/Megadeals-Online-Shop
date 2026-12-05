@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Routes, Route, Link, NavLink, useLocation, useParams, useNavigate, useSearchParams } from 'react-router-dom';
-import { Search, ShoppingCart, UserRound, Menu, X, ChevronDown, ChevronRight, ArrowRight, Heart, Star, Truck, ShieldCheck, RotateCcw, Headphones, Zap, Store, BadgePercent, Laptop, Smartphone, Watch, Home as HomeIcon, Shirt, Gamepad2, Sparkles, Mail, MapPin, Facebook, Instagram, Twitter, Check, SlidersHorizontal, Clock3, Tag, PackageCheck } from 'lucide-react';
+import { ShoppingCart, UserRound, Menu, X, ChevronDown, ChevronRight, ArrowRight, Heart, Star, Truck, ShieldCheck, RotateCcw, Headphones, Zap, Store, BadgePercent, Laptop, Smartphone, Watch, Home as HomeIcon, Shirt, Gamepad2, Sparkles, Mail, MapPin, Facebook, Instagram, Twitter, Check, SlidersHorizontal, Clock3, Tag, PackageCheck } from 'lucide-react';
 
 const categories = [
   { name:'Electronics', icon:Laptop, count:'1,240+' }, { name:'Phones & Tablets', icon:Smartphone, count:'860+' },
@@ -21,14 +21,13 @@ const products = [
 const money = n => '$' + n.toFixed(2);
 
 function Header({cartCount}) {
-  const [open,setOpen] = useState(false); const [search,setSearch] = useState('');
+  const [open,setOpen] = useState(false);
   const nav=[['Home','/'],['Deals','/deals'],['Categories','/categories'],['Vendors','/vendors'],['Takealot Deals','/takealot-deals'],['Support','/support']];
   return <header className="site-header">
     <div className="top-strip"><div className="container strip-inner"><span><Truck size={14}/> Delivery options available at checkout</span><div><Link to="/support">Help Centre</Link><span className="strip-divider">|</span><Link to="/sell">Sell on Megadeals</Link></div></div></div>
     <div className="container header-main">
       <button className="mobile-menu icon-btn" onClick={()=>setOpen(!open)} aria-label="Toggle menu">{open?<X/>:<Menu/>}</button>
       <Link to="/" className="brand"><span className="brand-mark"><ShoppingCart size={25}/></span><span><strong>Megadeals</strong><small>Shop More. Save More.</small></span></Link>
-      <form className="searchbar" onSubmit={e=>{e.preventDefault();window.location.href='/categories?search='+encodeURIComponent(search)}}><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search products, brands and more..." /><button aria-label="Search"><Search size={19}/></button></form>
       <div className="header-actions"><Link to="/account" className="header-action"><UserRound/><span>Account</span></Link><Link to="/cart" className="header-action cart-action"><span className="cart-icon"><ShoppingCart/>{cartCount>0&&<i>{cartCount}</i>}</span><span>Cart</span></Link></div>
     </div>
     <nav className={`main-nav ${open?'nav-open':''}`}><div className="container nav-inner"><button className="all-cats" onClick={()=>window.location.href='/categories'}><Menu size={17}/> All Categories <ChevronDown size={14}/></button><div className="nav-links">{nav.map(([label,path])=><NavLink key={path} to={path} end={path==='/'} onClick={()=>setOpen(false)}>{label}</NavLink>)}</div><Link className="nav-sell" to="/sell"><Store size={15}/> Sell on Megadeals</Link></div></nav>
