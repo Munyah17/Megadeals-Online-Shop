@@ -164,3 +164,26 @@ main,.page-content,.section,.container{min-width:0}
  .hero-slide .hero-controls{gap:7px}
 }
 @media(prefers-reduced-motion:reduce){.hero-slide .hero-copy,.hero-slide .hero-photo img{animation:none}}
+
+/* Clean, image-only ten-frame hero slider */
+.hero-slider{width:100%;max-width:none;padding:0;margin:0;background:#f1f4f2;overflow:hidden}
+.hero-image-stage{position:relative;width:100%;height:clamp(260px,37vw,490px);overflow:hidden;background:#e8eeea}
+.hero-image-stage>img{display:block;width:100%;height:100%;object-fit:cover;object-position:center;animation:hero-image-fade .65s ease both}
+.hero-image-stage:after{content:"";position:absolute;inset:55% 0 0;background:linear-gradient(transparent,#081b1630);pointer-events:none}
+.hero-image-stage .hero-controls{position:absolute;z-index:2;left:50%;bottom:18px;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:12px;padding:7px 12px;border-radius:30px;background:#ffffffdc;backdrop-filter:blur(10px);box-shadow:0 5px 20px #102a4018}
+.hero-image-stage .hero-arrow{width:30px;height:30px;border:0;border-radius:50%;background:#fff;color:#17372d;font-size:22px;line-height:1;cursor:pointer}
+.hero-image-stage .hero-pagination{display:flex;align-items:center;gap:5px}
+.hero-image-stage .hero-pagination button{width:6px;height:6px;padding:0;border:0;border-radius:10px;background:#b5c3bc;cursor:pointer}
+.hero-image-stage .hero-pagination button.active{width:20px;background:var(--green)}
+.hero-image-stage .hero-count{font-size:9px;font-weight:800;color:#365247;white-space:nowrap}
+.hero-image-stage .hero-count i{font-style:normal;color:#a0aea6;padding:0 2px}
+@keyframes hero-image-fade{from{opacity:.55;transform:scale(1.015)}to{opacity:1;transform:scale(1)}}
+@media(max-width:680px){
+ .hero-image-stage{height:clamp(230px,68vw,340px)}
+ .hero-image-stage .hero-controls{bottom:12px;gap:8px;padding:5px 9px}
+ .hero-image-stage .hero-arrow{width:27px;height:27px}
+ .hero-image-stage .hero-pagination{gap:4px}
+ .hero-image-stage .hero-pagination button{width:5px;height:5px}
+ .hero-image-stage .hero-pagination button.active{width:14px}
+}
+@media(prefers-reduced-motion:reduce){.hero-image-stage>img{animation:none}}
