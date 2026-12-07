@@ -301,3 +301,25 @@ main,.page-content,.section,.container{min-width:0}
  .detail-purchase-actions{grid-template-columns:1fr;gap:9px}
  .detail-purchase-actions .detail-buy-now,.detail-purchase-actions .detail-add{height:47px}
 }
+
+
+/* South Africa collection page controls */
+.south-africa-toolbar{display:flex;align-items:end;justify-content:space-between;gap:20px;margin:34px 0 20px}
+.south-africa-toolbar h2{font:800 22px Manrope,sans-serif;letter-spacing:-.6px;color:var(--navy);margin:6px 0 3px}
+.south-africa-toolbar p{font-size:11px;color:var(--muted);margin:0}
+.south-africa-controls{display:flex;align-items:center;gap:9px}
+.south-africa-search input,.south-africa-controls select{height:40px;border:1px solid #dfe6ed;border-radius:6px;background:#fff;padding:0 12px;color:var(--navy);font-size:11px;outline:none}
+.south-africa-search input{width:230px}
+.south-africa-search input:focus,.south-africa-controls select:focus{border-color:var(--green);box-shadow:0 0 0 3px #079b5915}
+.south-africa-footer-cta{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-top:38px;padding:20px 22px;border:1px solid #dceee4;border-radius:9px;background:#f4fbf7}
+.south-africa-footer-cta b,.south-africa-footer-cta span{display:block}
+.south-africa-footer-cta b{font-size:13px;color:var(--navy)}
+.south-africa-footer-cta span{font-size:11px;color:var(--muted);margin-top:4px}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media(max-width:680px){
+ .south-africa-toolbar{align-items:stretch;flex-direction:column;gap:13px;margin-top:25px}
+ .south-africa-controls{display:grid;grid-template-columns:minmax(0,1fr) 145px;width:100%}
+ .south-africa-search input{width:100%}
+ .south-africa-footer-cta{align-items:stretch;flex-direction:column;padding:16px}
+ .south-africa-footer-cta .btn{width:100%}
+}
