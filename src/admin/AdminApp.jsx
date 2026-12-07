@@ -21,12 +21,15 @@ function SignIn({ onSignedIn }) {
 
 export default function AdminApp(){
  const [session,setSession]=useState(null),[profile,setProfile]=useState(null),[section,setSection]=useState('overview');
- const [loading,setLoading]=useState(true),[error,setError]=useState(''),[settings,setSettings]=useState([]),[roles,setRoles]=useState([]),[audit,setAudit]=useState([]);
+ const [loading,setLoading]=useState(true),[error,setError]=useState(''),[authorized,setAuthorized]=useState(null),[settings,setSettings]=useState([]),[roles,setRoles]=useState([]),[audit,setAudit]=useState([]);
  const [editing,setEditing]=useState(null),[saving,setSaving]=useState(false),[notice,setNotice]=useState('');
  useEffect(()=>{if(!supabaseConfigured){setLoading(false);return;}supabase.auth.getSession().then(({data})=>{setSession(data.session);setLoading(false);});const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,next)=>setSession(next));return()=>subscription.unsubscribe();},[]);
  useEffect(()=>{if(session)loadControlCentre();else{setProfile(null);setSettings([]);}},[session]);
  async function loadControlCentre(){
    setLoading(true);setError('');
+   const {data:isAdmin,error:authzError}=await supabase.rpc('is_super_admin');
+   if(authzError||!isAdmin){setAuthorized(false);setProfile(null);setSettings([]);setRoles([]);setAudit([]);setLoading(false);return;}
+   setAuthorized(true);
    const [p,s,r,a]=await Promise.all([
     supabase.from('user_profiles').select('id,display_name,email').eq('id',session.user.id).maybeSingle(),
     supabase.from('platform_settings').select('key,label,description,value,updated_at').order('label'),
@@ -42,6 +45,7 @@ export default function AdminApp(){
  if(!supabaseConfigured)return <div className="sa-setup"><div className="sa-login-card"><div className="sa-mark">M</div><span className="sa-kicker">PLATFORM SETUP REQUIRED</span><h1>Connect Supabase</h1><p>Add <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_ANON_KEY</code> to your local environment and deploy environment variables. Apply the database migration in <code>supabase/migrations</code> before signing in.</p><a className="sa-primary sa-link" href="/">Return to storefront</a></div></div>;
  if(loading&&!session)return <div className="sa-loading">Loading secure control centre…</div>;
  if(!session)return <SignIn onSignedIn={setSession}/>;
+ if(authorized===false)return <div className="sa-setup"><div className="sa-login-card"><div className="sa-mark">M</div><span className="sa-kicker">ACCESS RESTRICTED</span><h1>Super Admin only</h1><p>This account does not have the platform-scoped Super Admin role. Portal access is enforced by the database, not by hidden navigation.</p><button className="sa-primary" onClick={signOut}>Sign out</button></div></div>;
  return <div className="sa-shell"><aside className="sa-sidebar"><div className="sa-brand"><span className="sa-mark">M</span><span><b>MEGADEALS</b><small>CONTROL CENTRE</small></span></div><div className="sa-nav-label">PLATFORM</div>{NAV.map(([id,label])=><button key={id} className={section===id?'active':''} onClick={()=>{setSection(id);setEditing(null);}}>{label}</button>)}<div className="sa-sidebar-bottom"><span>Signed in as</span><b>{profile?.display_name||session.user.email}</b><small>{session.user.email}</small><button onClick={signOut}>Sign out</button></div></aside>
  <main className="sa-main"><header className="sa-topbar"><div><span className="sa-kicker">SUPER ADMIN / {section.toUpperCase()}</span><h1>{NAV.find(x=>x[0]===section)?.[1]}</h1></div><div className="sa-status"><i/> Authenticated session</div></header>
  {error&&<div className="sa-alert">{error}</div>}{notice&&<div className="sa-notice">{notice}</div>}
