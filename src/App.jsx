@@ -66,7 +66,10 @@ const products = [
   ,{id:43,name:'HP LaserJet Wireless Office Printer',category:'Printers & Office Tech',price:229,old:279,off:18,rating:4.6,reviews:88,image:'https://images.unsplash.com/photo-1612815154858-60aa4c59eaa6?w=700&q=85'}
 
 ];
-const money = n => '
+const money = n => '$' + n.toFixed(2);
+const southAfricaPremium = products.filter(p=>[1,2,9,10,11,12,13,14,15,16,29,30,31,32,33].includes(p.id));
+const southAfricaAccessories = products.filter(p=>[3,4,6,18,21,28,34,35,36,37,38,39,40,41,42].includes(p.id));
+
 
 function Header({cartCount}) {
  const [open,setOpen]=useState(false),[categoryOpen,setCategoryOpen]=useState(false),[showAnnouncement,setShowAnnouncement]=useState(true);
