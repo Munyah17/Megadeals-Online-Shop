@@ -62,6 +62,8 @@ const products = [
   ,{id:39,name:'3-in-1 Wireless Charging Station',category:'Charging & Power',price:59,old:79,off:25,rating:4.6,reviews:91,image:'https://images.unsplash.com/photo-1615526675159-e248c3021d3f?w=700&q=85'}
   ,{id:40,name:'HDMI 2.1 Ultra High Speed Cable',category:'Cables & Connectivity',price:16,old:24,off:33,rating:4.7,reviews:116,image:'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=700&q=85'}
   ,{id:41,name:'Sony WH-CH720N Wireless Headphones',category:'Audio & Headphones',price:99,old:129,off:23,rating:4.8,reviews:192,image:'https://images.unsplash.com/photo-1546435770-a3e426bf472b?w=700&q=85'}
+  ,{id:42,name:'MagSafe Protective Phone Case',category:'Mobile Accessories',price:24,old:32,off:25,rating:4.7,reviews:154,image:'https://images.unsplash.com/photo-1603313011108-4c4f3e1c3c2a?w=700&q=85'}
+  ,{id:43,name:'HP LaserJet Wireless Office Printer',category:'Printers & Office Tech',price:229,old:279,off:18,rating:4.6,reviews:88,image:'https://images.unsplash.com/photo-1612815154858-60aa4c59eaa6?w=700&q=85'}
 
 ];
 const money = n => '
