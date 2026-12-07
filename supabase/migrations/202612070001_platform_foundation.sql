@@ -199,7 +199,9 @@ create policy "audit logs readable by auditors" on public.audit_logs for select 
 grant usage on schema public to anon, authenticated;
 grant select on public.platform_settings to anon, authenticated;
 grant select on public.marketplace_roles,public.marketplace_permissions,public.role_permissions to authenticated;
-grant select,update on public.user_profiles to authenticated;
+grant select on public.user_profiles to authenticated;
+revoke insert,update,delete on public.user_profiles from authenticated;
+grant update(display_name,avatar_url) on public.user_profiles to authenticated;
 grant select,insert,update,delete on public.user_role_assignments to authenticated;
 grant select,insert,update,delete on public.platform_settings to authenticated;
 grant select on public.configuration_revisions,public.audit_logs to authenticated;
