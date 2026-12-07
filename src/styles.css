@@ -323,3 +323,121 @@ main,.page-content,.section,.container{min-width:0}
  .south-africa-footer-cta{align-items:stretch;flex-direction:column;padding:16px}
  .south-africa-footer-cta .btn{width:100%}
 }
+
+/* Homepage hero cards: constrained canvas, main rotating feature and two static promos */
+.hero-card-layout{display:grid;grid-template-columns:minmax(0,2fr) minmax(250px,.92fr);gap:16px;padding-top:22px;padding-bottom:10px}
+.hero-main-card{position:relative;isolation:isolate;min-width:0;height:clamp(340px,34vw,440px);overflow:hidden;border-radius:16px;background:#142b3f;box-shadow:0 12px 34px #102a4014}
+.hero-main-card>img{width:100%;height:100%;object-fit:cover;animation:hero-image-fade .55s ease both}
+.hero-card-shade{position:absolute;inset:0;background:linear-gradient(90deg,#071b35d9 0%,#071b359c 49%,#071b351c 100%);z-index:1}
+.hero-main-card .hero-copy-overlay{left:clamp(24px,4vw,58px);width:min(530px,70%);top:50%;z-index:2}
+.hero-main-card .hero-copy-overlay h1{font-size:clamp(29px,3.2vw,46px)}
+.hero-main-card .hero-controls{position:absolute;z-index:3;left:clamp(20px,4vw,58px);bottom:18px;display:flex;align-items:center;gap:10px;padding:6px 10px;border-radius:30px;background:#ffffffdf;backdrop-filter:blur(8px)}
+.hero-main-card .hero-arrow{width:27px;height:27px;border:0;border-radius:50%;background:#f1f5f3;color:#17372d;font-size:20px;line-height:1}
+.hero-main-card .hero-pagination{display:flex;gap:5px;align-items:center}
+.hero-main-card .hero-pagination button{width:6px;height:6px;border:0;border-radius:8px;background:#aab9b0;padding:0}
+.hero-main-card .hero-pagination button.active{width:18px;background:var(--green)}
+.hero-main-card .hero-count{font-size:9px;font-weight:800;color:#365247}
+.hero-main-card .hero-count i{font-style:normal;color:#a0aea6}
+.hero-side-cards{display:grid;grid-template-rows:1fr 1fr;gap:16px;min-width:0}
+.hero-side-card{position:relative;isolation:isolate;min-height:0;overflow:hidden;border-radius:16px;background:#102b49;color:white}
+.hero-side-card>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;transition:transform .4s}
+.hero-side-card:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#071b35d9,#071b3560 80%)}
+.hero-side-card:hover>img{transform:scale(1.05)}
+.hero-side-card>span{position:absolute;left:20px;right:15px;bottom:18px;display:grid;gap:5px}
+.hero-side-card small{font-size:8px;letter-spacing:1.1px;font-weight:800;color:#bdebd0}
+.hero-side-card b{font:800 clamp(16px,1.7vw,22px)/1.15 Manrope,sans-serif}
+.hero-side-card em{display:flex;align-items:center;gap:5px;font-style:normal;font-size:10px;font-weight:700;color:#fff;margin-top:3px}
+.category-stories{padding-top:30px;padding-bottom:22px}
+.stories-heading{display:flex;align-items:end;justify-content:space-between;margin-bottom:15px}
+.stories-heading h2{font:800 23px Manrope,sans-serif;color:var(--navy);margin:5px 0 0}
+.stories-track{display:flex;gap:20px;overflow-x:auto;padding:4px 2px 12px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.stories-track::-webkit-scrollbar{display:none}
+.story-category{flex:0 0 92px;display:flex;flex-direction:column;align-items:center;gap:8px;border:0;background:transparent;padding:0;color:var(--navy);min-width:0}
+.story-ring{width:76px;height:76px;padding:3px;border-radius:50%;background:conic-gradient(#13a765,#e2a93b,#13a765,#13a765);display:grid;place-items:center;transition:transform .2s}
+.story-category:hover .story-ring{transform:scale(1.06)}
+.story-circle{width:100%;height:100%;border:3px solid white;border-radius:50%;overflow:hidden;background:#edf5f0;display:grid;place-items:center;color:var(--green)}
+.story-circle img{width:100%;height:100%;object-fit:cover}
+.story-category b{font-size:9px;line-height:1.3;text-align:center;font-weight:700;max-width:90px}
+.story-backdrop{position:fixed;inset:0;z-index:100;background:#071b35c9;display:grid;place-items:center;padding:18px;backdrop-filter:blur(5px)}
+.story-viewer{width:min(420px,100%);max-height:min(850px,94vh);overflow:hidden;border-radius:16px;background:#fff;box-shadow:0 25px 90px #0006;display:flex;flex-direction:column}
+.story-progress{display:flex;gap:4px;padding:12px 12px 0}
+.story-progress span{height:3px;flex:1;border-radius:5px;background:#e3e8e5}
+.story-progress span.filled{background:var(--green)}
+.story-viewer>header{display:flex;align-items:center;gap:10px;padding:12px 14px}
+.story-avatar{width:34px;height:34px;border-radius:50%;overflow:hidden;border:2px solid #14a866}
+.story-avatar img{width:100%;height:100%;object-fit:cover}
+.story-viewer>header>div{flex:1}
+.story-viewer>header b,.story-viewer>header small{display:block}
+.story-viewer>header b{font-size:11px}
+.story-viewer>header small{font-size:9px;color:#7b8999;margin-top:3px}
+.story-viewer>header button{border:0;background:#f1f4f3;border-radius:50%;width:30px;height:30px;display:grid;place-items:center}
+.story-product-image{position:relative;height:min(440px,53vh);background:#f3f6f5;display:grid;place-items:center}
+.story-product-image img{width:100%;height:100%;object-fit:contain;mix-blend-mode:multiply}
+.story-product-image button{position:absolute;top:50%;transform:translateY(-50%);width:34px;height:34px;border:0;border-radius:50%;background:#fff;color:#17334e;font-size:23px;box-shadow:0 3px 12px #102a4020}
+.story-product-image .story-prev{left:12px}.story-product-image .story-next{right:12px}
+.story-product-info{padding:18px 20px 20px;display:grid;gap:9px}
+.story-product-info .eyebrow{font-size:8px}
+.story-product-info h3{font:800 17px Manrope,sans-serif;margin:0;color:var(--navy)}
+.story-product-info>div{display:flex;align-items:center;gap:9px}
+.story-product-info>div strong{font-size:19px;color:var(--navy)}
+.story-product-info>div del{font-size:11px;color:#98a3ad}
+.story-product-info>div span{font-size:10px;color:#087b49;font-weight:800}
+.story-product-info .btn{width:100%;margin-top:3px}
+.story-product-info>a{display:flex;justify-content:center;align-items:center;gap:5px;font-size:10px;font-weight:700;color:var(--green-dark)}
+.marketing-banner{position:relative;isolation:isolate;min-height:220px;margin-top:18px;margin-bottom:18px;border-radius:14px;overflow:hidden;background:#102b49;display:flex;align-items:center;padding:30px clamp(22px,5vw,64px);color:white}
+.marketing-banner:before{content:"";position:absolute;inset:0;z-index:-2;background-image:var(--banner-image);background-position:center;background-size:cover;transition:transform .5s}
+.marketing-banner:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#071b35ed 0%,#071b35b8 52%,#071b3530 100%)}
+.marketing-banner>div{max-width:540px}
+.marketing-banner .eyebrow{color:#b9e8cc}
+.marketing-banner h2{font:800 clamp(22px,3vw,34px)/1.12 Manrope,sans-serif;letter-spacing:-.8px;margin:9px 0;color:#fff}
+.marketing-banner p{font-size:11px;line-height:1.7;color:#e1e9ed;max-width:430px;margin:0 0 16px}
+.marketing-banner .btn{min-height:39px;padding:0 14px;font-size:10px}
+.marketing-banner.light:after{background:linear-gradient(90deg,#071b35ed 0%,#071b35b8 55%,#071b3530 100%)}
+.south-africa-home-row{margin-top:25px}
+.south-africa-row-heading{margin-bottom:12px}
+.south-africa-row-heading h3{font:800 20px Manrope,sans-serif;margin:5px 0;color:var(--navy)}
+.south-africa-row-heading p{font-size:11px;color:var(--muted);margin:0}
+.category-sidebar-toggle{display:flex;align-items:center;gap:8px;white-space:nowrap;height:38px;padding:0 14px;border:1px solid #34506b;border-radius:6px;background:#102a49;color:#fff;font-size:11px;font-weight:700;flex-shrink:0}
+.category-sidebar-toggle:hover{background:#17406a}
+.category-drawer-backdrop{position:fixed;inset:0;z-index:80;background:#071b3580;display:flex;align-items:stretch}
+.category-drawer{width:min(370px,88vw);height:100%;background:#fff;box-shadow:15px 0 50px #071b3530;display:flex;flex-direction:column;overflow:hidden;animation:drawer-in .22s ease both}
+@keyframes drawer-in{from{transform:translateX(-18px);opacity:.7}to{transform:translateX(0);opacity:1}}
+.category-drawer-head{padding:22px 20px 14px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line)}
+.category-drawer-head h3{font:800 20px Manrope,sans-serif;color:var(--navy);margin:5px 0 0}
+.category-drawer-head button{border:0;background:#f1f4f5;border-radius:50%;width:32px;height:32px;display:grid;place-items:center}
+.category-drawer-all{display:flex;align-items:center;justify-content:space-between;margin:12px 16px;padding:12px;border-radius:7px;background:#eaf8f1;color:#087b49;font-size:11px;font-weight:800}
+.category-drawer-list{overflow-y:auto;padding:0 15px;flex:1}
+.category-drawer-list>a{display:flex;align-items:center;gap:11px;padding:10px 4px;border-bottom:1px solid #f0f2f4;font-size:11px;font-weight:700;color:#233850}
+.category-drawer-list>a>span:nth-child(2){flex:1}
+.category-drawer-icon{width:33px;height:33px;border-radius:9px;display:grid;place-items:center;background:#eaf8f1;color:#087b49}
+.category-drawer-footer{display:flex;gap:15px;padding:15px 20px;border-top:1px solid var(--line)}
+.category-drawer-footer a{font-size:10px;font-weight:700;color:var(--green-dark)}
+@media(min-width:681px){.site-header .nav-inner{gap:13px}.site-header .nav-links{gap:clamp(12px,1.5vw,23px)}}
+@media(max-width:680px){
+ .hero-card-layout{grid-template-columns:1fr;gap:10px;padding-top:12px;padding-bottom:4px}
+ .hero-main-card{height:clamp(310px,78vw,390px);border-radius:12px}
+ .hero-main-card .hero-copy-overlay{left:21px;right:18px;width:auto;top:48%}
+ .hero-main-card .hero-copy-overlay h1{font-size:clamp(27px,7.5vw,37px);letter-spacing:-1px}
+ .hero-main-card .hero-copy-overlay p{font-size:11px;max-width:330px;margin-bottom:14px}
+ .hero-main-card .hero-cta{min-height:37px;padding:0 11px;font-size:9px}
+ .hero-main-card .hero-controls{left:17px;bottom:12px}
+ .hero-side-cards{grid-template-columns:1fr 1fr;grid-template-rows:155px;gap:10px}
+ .hero-side-card{border-radius:11px}
+ .hero-side-card>span{left:12px;right:8px;bottom:12px;gap:4px}
+ .hero-side-card small{font-size:6.5px;letter-spacing:.6px}
+ .hero-side-card b{font-size:14px}
+ .hero-side-card em{font-size:8px}
+ .category-stories{padding-top:22px;padding-bottom:12px}
+ .stories-track{gap:14px}
+ .story-category{flex-basis:78px}
+ .story-ring{width:65px;height:65px}
+ .story-category b{font-size:8px}
+ .marketing-banner{min-height:190px;margin-top:12px;margin-bottom:12px;padding:22px 19px;border-radius:11px}
+ .marketing-banner h2{font-size:23px}
+ .south-africa-home-row{margin-top:20px}
+ .category-sidebar-toggle{width:100%;justify-content:center;order:0}
+ .nav-inner .nav-links{order:1}
+ .nav-inner .nav-sell{order:2}
+ .nav-inner{align-items:stretch}
+}
+@media(max-width:380px){.hero-side-cards{grid-template-rows:140px}.hero-side-card b{font-size:12px}.hero-side-card small{font-size:6px}.story-category{flex-basis:72px}}
