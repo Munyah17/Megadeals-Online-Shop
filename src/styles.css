@@ -248,3 +248,19 @@ main,.page-content,.section,.container{min-width:0}
  .product-carousel-track{gap:16px}
 }
 @media(max-width:380px){.carousel-product{flex-basis:calc((100% - 12px)/2)}.product-carousel-track{gap:12px}}
+
+
+/* Desktop: consolidate branding and account controls into the primary nav bar */
+@media(min-width:681px){
+ .site-header .header-main{display:none}
+ .site-header .nav-inner{height:64px;gap:22px}
+ .site-header .nav-links{gap:clamp(15px,2vw,28px);flex:1;min-width:0}
+ .site-header .nav-links a{white-space:nowrap;font-size:12px}
+ .site-header .nav-sell{white-space:nowrap;flex-shrink:0}
+ .nav-header-actions{display:flex;align-items:center;gap:22px;margin-left:2px;flex-shrink:0}
+ .nav-header-actions .header-action{color:#fff;gap:7px;font-size:12px}
+ .nav-header-actions .header-action svg{width:18px;height:18px}
+}
+@media(max-width:680px){
+ .nav-header-actions{display:none}
+}
