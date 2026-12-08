@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Routes, Route, Link, NavLink, useLocation, useParams, useNavigate, useSearchParams } from 'react-router-dom';
-import { ShoppingCart, UserRound, Menu, X, Grid3X3, Tag, ChevronDown, ChevronRight, ArrowRight, Heart, Star, Truck, ShieldCheck, RotateCcw, Headphones, Zap, Store, BadgePercent, Laptop, Smartphone, Watch, Home as HomeIcon, Shirt, Gamepad2, Sparkles, Mail, MapPin, Facebook, Instagram, Twitter, Check, SlidersHorizontal, Clock3, Tag, PackageCheck } from 'lucide-react';
+import { ShoppingCart, UserRound, Menu, X, Grid3X3, Tag, ChevronDown, ChevronRight, ArrowRight, Heart, Star, Truck, ShieldCheck, RotateCcw, Headphones, Zap, Store, BadgePercent, Laptop, Smartphone, Watch, Home as HomeIcon, Shirt, Gamepad2, Sparkles, Mail, MapPin, Facebook, Instagram, Twitter, Check, SlidersHorizontal, Clock3, PackageCheck } from 'lucide-react';
 
 const categories = [
   { name:'Laptops & Computers', icon:Laptop, count:'Explore' },
