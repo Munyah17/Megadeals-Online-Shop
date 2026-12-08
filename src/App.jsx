@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Routes, Route, Link, NavLink, useLocation, useParams, useNavigate, useSearchParams } from 'react-router-dom';
-import { ShoppingCart, UserRound, Menu, X, ChevronDown, ChevronRight, ArrowRight, Heart, Star, Truck, ShieldCheck, RotateCcw, Headphones, Zap, Store, BadgePercent, Laptop, Smartphone, Watch, Home as HomeIcon, Shirt, Gamepad2, Sparkles, Mail, MapPin, Facebook, Instagram, Twitter, Check, SlidersHorizontal, Clock3, Tag, PackageCheck } from 'lucide-react';
+import { ShoppingCart, UserRound, Menu, X, Grid3X3, Tag, ChevronDown, ChevronRight, ArrowRight, Heart, Star, Truck, ShieldCheck, RotateCcw, Headphones, Zap, Store, BadgePercent, Laptop, Smartphone, Watch, Home as HomeIcon, Shirt, Gamepad2, Sparkles, Mail, MapPin, Facebook, Instagram, Twitter, Check, SlidersHorizontal, Clock3, Tag, PackageCheck } from 'lucide-react';
 
 const categories = [
   { name:'Laptops & Computers', icon:Laptop, count:'Explore' },
@@ -138,9 +138,15 @@ function Home({onAdd}) {
  <section className="section section-soft"><div className="container"><SectionHeading eyebrow="A SMARTER SPACE" title="Smart home & networking" link="Explore smart tech" to="/categories?category=Smart%20Home%20%26%20IoT"/><ProductCarousel label="smart home and networking" items={[products[7],products[21],products[22],products[23],products[14]]} onAdd={onAdd}/></div></section>
  <section className="section container"><SectionHeading eyebrow="POWER YOUR SETUP" title="Storage & power essentials" link="Shop essentials" to="/categories?category=Storage%20%26%20Memory"/><ProductCarousel label="storage and power essentials" items={[products[4],products[24],products[25],products[26],products[27],products[35],products[38]]} onAdd={onAdd}/></section>
  <section className="section container"><div className="promo-banner"><div><span className="eyebrow">THE TECHNOLOGY MARKETPLACE</span><h2>Great technology.<br/>More choice. One place.</h2><p>Shop technology from official and specialist independent sellers.</p><Link to="/vendors" className="btn btn-light">Explore our stores <ArrowRight size={16}/></Link></div><div className="promo-art"><div className="promo-circle"><Store size={76}/></div><span className="promo-tag tag-a">Official picks</span><span className="promo-tag tag-b">Seller finds</span></div></div></section>
- <section className="section section-soft"><div className="container"><SectionHeading eyebrow="POPULAR RIGHT NOW" title="Technology everyone is looking for" link="Shop popular picks" to="/deals"/><ProductCarousel label="popular technology picks" items={[products[8],products[30],products[12],products[15],products[3],products[19]]} onAdd={onAdd}/></div></section>
- <section className="section container"><SectionHeading eyebrow="WORK SMARTER" title="Upgrade your workspace" link="Shop computers" to="/categories?category=Laptops%20%26%20Computers"/><ProductCarousel label="workspace technology" items={[products[0],products[12],products[6],products[2],products[7],products[26]]} onAdd={onAdd}/></section>
- <section className="section section-soft"><div className="container"><SectionHeading eyebrow="EVERYDAY ESSENTIALS" title="Small upgrades. Big difference." link="Shop accessories" to="/categories?category=Mobile%20Accessories"/><ProductCarousel label="everyday technology essentials" items={[products[33],products[34],products[35],products[36],products[37],products[38]]} onAdd={onAdd}/></div></section>
+ <section className="section container"><div className="category-feature-grid">
+ <Link to="/categories?category=Phones%20%26%20Tablets" className="category-feature-tile beauty-tile"><span>Discover<br/>mobile technology</span><b>Shop Phones <ArrowRight/></b></Link>
+ <Link to="/categories?category=Audio%20%26%20Headphones" className="category-feature-tile fashion-tile"><span>Sound better.<br/>Every day.</span><b>Shop Audio <ArrowRight/></b></Link>
+ <Link to="/categories?category=Gaming" className="category-feature-tile toys-tile"><span>Play your way</span><b>Shop Gaming <ArrowRight/></b></Link>
+ <Link to="/categories?category=Laptops%20%26%20Computers" className="category-feature-tile computers-tile"><span>Level up your<br/>workspace</span><b>Shop Computers <ArrowRight/></b></Link>
+ </div></section>
+ <section className="section container"><div className="home-product-pack"><SectionHeading eyebrow="PLUG IN AND PLAY" title="Plug in with our electronics" link="View All" to="/categories"/><ProductGrid items={[products[5],products[19],products[20],products[3]]} onAdd={onAdd}/></div></section>
+ <section className="section container"><div className="home-product-pack"><SectionHeading eyebrow="WORK, CREATE, CONNECT" title="Score the top PCs & accessories" link="View All" to="/categories?category=Laptops%20%26%20Computers"/><ProductGrid items={[products[0],products[2],products[7],products[24]]} onAdd={onAdd}/></div></section>
+ <section className="section container"><div className="home-product-pack"><SectionHeading eyebrow="EVERYDAY ESSENTIALS" title="Gear up for your day" link="View All" to="/categories"/><ProductGrid items={[products[33],products[34],products[35],products[36]]} onAdd={onAdd}/></div></section>
  <section className="section container"><div className="seller-cta"><div className="seller-icon"><Store/></div><div><span className="eyebrow">GROW WITH NEXIO TECH</span><h2>Have technology to sell?</h2><p>Put your technology products in front of more shoppers. Join the marketplace as a seller.</p></div><Link to="/sell" className="btn btn-green">Start selling <ArrowRight size={16}/></Link></div></section>
  </>;
 }
@@ -191,6 +197,15 @@ function TrackOrder({orders}){const [reference,setReference]=useState('');const 
 
 function NotFound(){return <div className="container empty-state"><h1>Page not found</h1><p>The page you're looking for isn't here.</p><Link to="/" className="btn btn-green">Back to home</Link></div>}
 
+function MobileBottomNav({cartCount}){return <nav className="mobile-bottom-dock" aria-label="Quick navigation">
+ <NavLink to="/" end><HomeIcon/><span>Home</span></NavLink>
+ <NavLink to="/categories"><Grid3X3/><span>Categories</span></NavLink>
+ <NavLink to="/deals"><Tag/><span>Deals</span></NavLink>
+ <NavLink to="/account?tab=wishlist"><Heart/><span>Wishlist</span></NavLink>
+ <NavLink to="/cart" className="dock-cart"><span className="dock-cart-icon"><ShoppingCart/>{cartCount>0&&<i>{cartCount}</i>}</span><span>Cart</span></NavLink>
+ <NavLink to="/account"><UserRound/><span>Account</span></NavLink>
+ </nav>}
+
 export default function App(){
   const [cart,setCart]=useState(()=>JSON.parse(localStorage.getItem('visiotech_cart')||'[]'));
   const [orders,setOrders]=useState(()=>JSON.parse(localStorage.getItem('visiotech_orders')||'[]'));
@@ -202,5 +217,5 @@ export default function App(){
   return <><Header cartCount={cart.reduce((n,p)=>n+(p.qty||1),0)}/><Routes>
     <Route path="/" element={<Home onAdd={add}/>}/><Route path="/deals" element={<Deals onAdd={add}/>}/><Route path="/categories" element={<Categories onAdd={add}/>}/><Route path="/buy-from-south-africa" element={<SouthAfricaDeals onAdd={add}/>}/><Route path="/curated-deals" element={<SouthAfricaDeals onAdd={add}/>}/><Route path="/vendors" element={<Vendors/>}/><Route path="/sell" element={<Sell/>}/><Route path="/support" element={<Support/>}/><Route path="/about" element={<About/>}/>
     <Route path="/product/:id" element={<ProductDetail onAdd={add}/>}/><Route path="/cart" element={<Cart cart={cart} onRemove={remove} onUpdateQty={updateQty}/>}/><Route path="/checkout" element={<Checkout cart={cart} onPlaceOrder={placeOrder}/>}/><Route path="/order-confirmation" element={<OrderConfirmation/>}/><Route path="/account" element={<Account orders={orders}/>}/><Route path="/orders" element={<Orders orders={orders}/>}/><Route path="/orders/track" element={<TrackOrder orders={orders}/>}/><Route path="*" element={<NotFound/>}/>
-  </Routes><Footer/><a href="#top" className="back-top" aria-label="Back to top">↑</a></>;
+  </Routes><Footer/><MobileBottomNav cartCount={cart.reduce((n,p)=>n+(p.qty||1),0)}/><a href="#top" className="back-top" aria-label="Back to top">↑</a></>;
 }
