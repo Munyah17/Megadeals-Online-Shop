@@ -515,14 +515,14 @@ main,.page-content,.section,.container{min-width:0}
  .category-feature-tile>b svg{width:15px}
  .home-product-pack{border-radius:18px;padding:15px 13px}
  .home-product-pack .product-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
- .mobile-bottom-dock{position:fixed;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));align-items:center;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom, 0px));z-index:1050;min-height:68px;padding:8px 5px;background:rgba(255,255,255,.97);border:1px solid #e6e8ee;border-radius:20px;box-shadow:0 8px 28px #0c1b3520;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+ .mobile-bottom-dock{position:fixed;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));align-items:center;left:0;right:0;bottom:0;z-index:1050;width:100%;min-height:68px;padding:9px 5px calc(9px + env(safe-area-inset-bottom, 0px));background:#fff;border:0;border-top:1px solid #e6e8ee;border-radius:0;box-shadow:0 -3px 12px rgba(12,27,53,.06);backdrop-filter:none;-webkit-backdrop-filter:none}
  .mobile-bottom-dock a{position:relative;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;color:#687080;text-decoration:none;font-size:10px;line-height:1.1;white-space:nowrap}
  .mobile-bottom-dock a>svg,.dock-cart-icon>svg{width:24px;height:24px;stroke-width:1.65}
  .mobile-bottom-dock a.active{color:#101d40}
  .mobile-bottom-dock a.active:before{content:"";position:absolute;top:-8px;width:32px;height:3px;border-radius:5px;background:#101d40}
  .dock-cart-icon{position:relative;display:grid}
  .dock-cart-icon i{position:absolute;right:-9px;top:-7px;min-width:18px;height:18px;padding:0 4px;border-radius:20px;display:grid;place-items:center;background:#ed3345;color:#fff;font-size:10px;font-style:normal;font-weight:800}
- body{padding-bottom:calc(92px + env(safe-area-inset-bottom, 0px))}
+ body{padding-bottom:calc(88px + env(safe-area-inset-bottom, 0px))}
  .back-top{bottom:calc(92px + env(safe-area-inset-bottom, 0px))}
 }
 
