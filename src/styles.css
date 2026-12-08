@@ -490,3 +490,38 @@ main,.page-content,.section,.container{min-width:0}
  .category-sidebar-toggle{display:none!important}
  .category-drawer-backdrop{display:none!important}
 }
+
+
+/* Nexio Tech mobile category tiles, product packs and safe-area dock */
+.category-feature-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.category-feature-tile{position:relative;isolation:isolate;min-height:230px;border-radius:22px;overflow:hidden;padding:28px;display:flex;flex-direction:column;justify-content:space-between;color:#0b183b;background:#e8edf5;background-size:cover;background-position:center;text-decoration:none}
+.category-feature-tile:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,#fff8 0%,transparent 72%)}
+.category-feature-tile>span{font:800 clamp(22px,3vw,34px)/1.08 Manrope,sans-serif;letter-spacing:-1px;max-width:75%}
+.category-feature-tile>b{align-self:flex-start;display:flex;align-items:center;gap:15px;border-radius:50px;background:#0b183b;color:white;padding:15px 24px;font-size:17px}
+.category-feature-tile>b svg{width:19px}
+.beauty-tile{background-image:url('https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=900&q=85');background-color:#f8dfe6;background-blend-mode:soft-light}
+.fashion-tile{background-image:url('https://images.unsplash.com/photo-1546435770-a3e426bf472b?w=900&q=85');background-color:#e9e5dc;background-blend-mode:soft-light}
+.toys-tile{background-image:url('https://images.unsplash.com/photo-1593305841991-05c297ba4575?w=900&q=85');background-color:#dceafa;background-blend-mode:soft-light}
+.computers-tile{background-image:url('https://images.unsplash.com/photo-1517336714731-489689fd1ca8?w=900&q=85');background-color:#e8dafa;background-blend-mode:soft-light}
+.home-product-pack{border:1px solid #e3e5eb;border-radius:22px;padding:24px}
+.home-product-pack .section-heading{margin-bottom:18px}
+.home-product-pack .product-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+.mobile-bottom-dock{display:none}
+@media(max-width:680px){
+ .category-feature-grid{gap:10px}
+ .category-feature-tile{min-height:175px;padding:16px;border-radius:17px;background-position:center}
+ .category-feature-tile>span{font-size:21px;max-width:90%}
+ .category-feature-tile>b{font-size:13px;padding:12px 15px;gap:8px}
+ .category-feature-tile>b svg{width:15px}
+ .home-product-pack{border-radius:18px;padding:15px 13px}
+ .home-product-pack .product-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .mobile-bottom-dock{position:fixed;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));align-items:center;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom, 0px));z-index:1050;min-height:68px;padding:8px 5px;background:rgba(255,255,255,.97);border:1px solid #e6e8ee;border-radius:20px;box-shadow:0 8px 28px #0c1b3520;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+ .mobile-bottom-dock a{position:relative;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;color:#687080;text-decoration:none;font-size:10px;line-height:1.1;white-space:nowrap}
+ .mobile-bottom-dock a>svg,.dock-cart-icon>svg{width:24px;height:24px;stroke-width:1.65}
+ .mobile-bottom-dock a.active{color:#101d40}
+ .mobile-bottom-dock a.active:before{content:"";position:absolute;top:-8px;width:32px;height:3px;border-radius:5px;background:#101d40}
+ .dock-cart-icon{position:relative;display:grid}
+ .dock-cart-icon i{position:absolute;right:-9px;top:-7px;min-width:18px;height:18px;padding:0 4px;border-radius:20px;display:grid;place-items:center;background:#ed3345;color:#fff;font-size:10px;font-style:normal;font-weight:800}
+ body{padding-bottom:calc(92px + env(safe-area-inset-bottom, 0px))}
+ .back-top{bottom:calc(92px + env(safe-area-inset-bottom, 0px))}
+}
