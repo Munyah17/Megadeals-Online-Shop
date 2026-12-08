@@ -483,3 +483,10 @@ main,.page-content,.section,.container{min-width:0}
 @media(max-width:680px){.demo-config-layout{grid-template-columns:1fr}.demo-config-editor label input:not([type=checkbox]){width:58%}}
 
 .story-empty{padding:52px 20px;text-align:center;font-size:12px;color:#78879a;background:#f7f9f8;min-height:180px;display:grid;place-items:center}
+
+
+/* Nexio Tech: mobile navigation uses one links drawer, not a second category drawer */
+@media(max-width:680px){
+ .category-sidebar-toggle{display:none!important}
+ .category-drawer-backdrop{display:none!important}
+}
