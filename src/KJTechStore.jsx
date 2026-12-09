@@ -4,7 +4,7 @@ import { ArrowLeft, ArrowUpRight, MapPin, MessageCircle, Search, ShieldCheck, Gi
 import './kj-tech.css';
 
 const inventory = [
-  { id:'s25u-256', name:'Samsung Galaxy S25 Ultra', storage:'256GB', price:950, group:'Original Samsung', condition:'Original' },
+  { id:'s25u-256', name:'Samsung Galaxy S25 Ultra', storage:'255GB', price:950, group:'Original Samsung', condition:'Original' },
   { id:'s24u', name:'Samsung Galaxy S24 Ultra', storage:'', price:750, group:'Original Samsung', condition:'Original' },
   { id:'s23u-256', name:'Samsung Galaxy S23 Ultra', storage:'256GB', price:530, group:'Original Samsung', condition:'Original' },
   { id:'s22u-256', name:'Samsung Galaxy S22 Ultra', storage:'256GB', price:420, group:'Original Samsung', condition:'Original' },
