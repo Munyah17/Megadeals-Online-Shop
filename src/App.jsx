@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Routes, Route, Link, NavLink, useLocation, useParams, useNavigate, useSearchParams } from 'react-router-dom';
+import KJTechStore from './KJTechStore';
 import { ShoppingCart, UserRound, Menu, X, Grid3X3, Tag, ChevronDown, ChevronRight, ArrowRight, Heart, Star, Truck, ShieldCheck, RotateCcw, Headphones, Zap, Store, BadgePercent, Laptop, Smartphone, Watch, Home as HomeIcon, Shirt, Gamepad2, Sparkles, Mail, MapPin, Facebook, Instagram, Twitter, Check, SlidersHorizontal, Clock3, PackageCheck } from 'lucide-react';
 
 const categories = [
@@ -73,7 +74,7 @@ const southAfricaAccessories = products.filter(p=>[3,4,6,18,21,28,34,35,36,37,38
 
 function Header({cartCount}) {
  const [open,setOpen]=useState(false),[categoryOpen,setCategoryOpen]=useState(false),[showAnnouncement,setShowAnnouncement]=useState(true);
- const nav=[['Home','/'],['Deals','/deals'],['Vendors','/vendors'],['Buy From South Africa','/buy-from-south-africa'],['Support','/support']];
+ const nav=[['Home','/'],['Deals','/deals'],['Vendors','/vendors'],['Buy From South Africa','/buy-from-south-africa'],['KJ Tech Store','/kj-tech-accessories'],['Support','/support']];
  return <header className="site-header">
  {showAnnouncement&&<div className="market-announcement"><div className="container"><span><Zap size={13}/> Marketplace offers are live — discover fresh deals across the store</span><Link to="/deals">Shop deals <ArrowRight size={13}/></Link><button onClick={()=>setShowAnnouncement(false)} aria-label="Dismiss announcement"><X size={14}/></button></div></div>}
  <div className="top-strip"><div className="container strip-inner"><span><Truck size={14}/> Delivery options available at checkout</span><div><Link to="/support">Help Centre</Link><span className="strip-divider">|</span><Link to="/demo-login">Portal demo</Link></div></div></div>
@@ -226,7 +227,7 @@ export default function App(){
   const updateQty=(id,qty)=>setCart(old=>{const next=old.map(x=>x.id===id?{...x,qty:Math.max(1,qty)}:x);localStorage.setItem('visiotech_cart',JSON.stringify(next));return next;});
   const placeOrder=(order,{clearCart=true}={})=>{const next=[...orders,order];setOrders(next);localStorage.setItem('visiotech_orders',JSON.stringify(next));localStorage.setItem('visiotech_last_order',JSON.stringify(order));if(clearCart){setCart([]);localStorage.setItem('visiotech_cart','[]');}};
   return <><Header cartCount={cart.reduce((n,p)=>n+(p.qty||1),0)}/><Routes>
-    <Route path="/" element={<Home onAdd={add}/>}/><Route path="/deals" element={<Deals onAdd={add}/>}/><Route path="/categories" element={<Categories onAdd={add}/>}/><Route path="/buy-from-south-africa" element={<SouthAfricaDeals onAdd={add}/>}/><Route path="/curated-deals" element={<SouthAfricaDeals onAdd={add}/>}/><Route path="/vendors" element={<Vendors/>}/><Route path="/sell" element={<Sell/>}/><Route path="/support" element={<Support/>}/><Route path="/about" element={<About/>}/>
+    <Route path="/" element={<Home onAdd={add}/>}/><Route path="/deals" element={<Deals onAdd={add}/>}/><Route path="/categories" element={<Categories onAdd={add}/>}/><Route path="/buy-from-south-africa" element={<SouthAfricaDeals onAdd={add}/>}/><Route path="/curated-deals" element={<SouthAfricaDeals onAdd={add}/>}/><Route path="/vendors" element={<Vendors/>}/><Route path="/kj-tech-accessories" element={<KJTechStore/>}/><Route path="/sell" element={<Sell/>}/><Route path="/support" element={<Support/>}/><Route path="/about" element={<About/>}/>
     <Route path="/product/:id" element={<ProductDetail onAdd={add}/>}/><Route path="/cart" element={<Cart cart={cart} onRemove={remove} onUpdateQty={updateQty}/>}/><Route path="/checkout" element={<Checkout cart={cart} onPlaceOrder={placeOrder}/>}/><Route path="/order-confirmation" element={<OrderConfirmation/>}/><Route path="/account" element={<Account orders={orders}/>}/><Route path="/orders" element={<Orders orders={orders}/>}/><Route path="/orders/track" element={<TrackOrder orders={orders}/>}/><Route path="*" element={<NotFound/>}/>
   </Routes><Footer/><MobileBottomNav cartCount={cart.reduce((n,p)=>n+(p.qty||1),0)}/><a href="#top" className="back-top" aria-label="Back to top">↑</a></>;
 }
