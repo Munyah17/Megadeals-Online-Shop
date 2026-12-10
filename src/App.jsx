@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { supabase, supabaseConfigured } from './lib/supabase';
 import { Routes, Route, Link, NavLink, useLocation, useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { ShoppingCart, UserRound, Menu, X, Grid3X3, Tag, ChevronDown, ChevronRight, ArrowRight, Heart, Star, Truck, ShieldCheck, RotateCcw, Headphones, Zap, Store, BadgePercent, Laptop, Smartphone, Watch, Home as HomeIcon, Shirt, Gamepad2, Sparkles, Mail, MapPin, Facebook, Instagram, Twitter, Check, SlidersHorizontal, Clock3, PackageCheck } from 'lucide-react';
 
@@ -20,7 +21,7 @@ const categories = [
   { name:'Charging & Power', icon:Zap, count:'Explore' },
   { name:'Cables & Connectivity', icon:Tag, count:'Explore' }
 ];
-const products = [
+let products = [
   {id:1,name:'Lenovo ThinkPad T14 Business Laptop',category:'Laptops & Computers',price:899,old:1049,off:14,rating:4.8,reviews:124,image:'https://images.unsplash.com/photo-1517336714731-489689fd1ca8?w=700&q=85',badge:'BUSINESS PICK'},
   {id:2,name:'Samsung Galaxy S25 5G Smartphone',category:'Phones & Tablets',price:799,old:899,off:11,rating:4.7,reviews:86,image:'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=700&q=85',badge:'NEW ARRIVAL'},
   {id:3,name:'Logitech MX Master Wireless Mouse',category:'Computer Components',price:89,old:119,off:25,rating:4.6,reviews:58,image:'https://images.unsplash.com/photo-1527814050087-3793815479db?w=700&q=85'},
@@ -68,8 +69,8 @@ const products = [
 
 ];
 const money = n => '$' + n.toFixed(2);
-const southAfricaPremium = products.filter(p=>[1,2,9,10,11,12,13,14,15,16,29,30,31,32,33].includes(p.id));
-const southAfricaAccessories = products.filter(p=>[3,4,6,18,21,28,34,35,36,37,38,39,40,41,42].includes(p.id));
+let southAfricaPremium = products.filter(p=>[1,2,9,10,11,12,13,14,15,16,29,30,31,32,33].includes(p.id));
+let southAfricaAccessories = products.filter(p=>[3,4,6,18,21,28,34,35,36,37,38,39,40,41,42].includes(p.id));
 
 function Header({cartCount}) {
  const [open,setOpen]=useState(false),[categoryOpen,setCategoryOpen]=useState(false),[showAnnouncement,setShowAnnouncement]=useState(true);
@@ -216,6 +217,8 @@ function MobileBottomNav({cartCount}){return <nav className="mobile-bottom-dock"
  </nav>}
 
 export default function App(){
+  const [,setCatalogueVersion]=useState(0);
+  useEffect(()=>{if(!supabaseConfigured)return;supabase.from('public_store_products').select('id,title,category,description,retail_price,images,in_stock').then(({data,error})=>{if(error||!data?.length)return;products=data.map(p=>({id:p.id,name:p.title,category:p.category,price:Number(p.retail_price),old:Number(p.retail_price),off:0,rating:0,reviews:0,image:p.images?.[0]||'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=700&q=85',description:p.description,badge:'',inStock:p.in_stock}));southAfricaPremium=products.filter(p=>!['Audio & Headphones','Charging & Power','Cables & Connectivity','Mobile Accessories','Computer Components'].includes(p.category));southAfricaAccessories=products.filter(p=>['Audio & Headphones','Charging & Power','Cables & Connectivity','Mobile Accessories','Computer Components'].includes(p.category));setCatalogueVersion(v=>v+1);});},[]);
   const [cart,setCart]=useState(()=>JSON.parse(localStorage.getItem('visiotech_cart')||'[]'));
   const [orders,setOrders]=useState(()=>JSON.parse(localStorage.getItem('visiotech_orders')||'[]'));
   const location=useLocation();
