@@ -2,6 +2,7 @@ import { useEffect,useState } from 'react';
 import {supabase,supabaseConfigured} from '../lib/supabase';
 import '../admin/admin.css';
 import './vendor.css';
+import './vendor.css';
 
 const blank={title:'',sku:'',category:'Phones & Tablets',description:'',supplier_cost:'',stock_quantity:'0',availability_status:'available',images:''};
 export default function VendorInventory(){
