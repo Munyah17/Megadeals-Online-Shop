@@ -1,0 +1,18 @@
+{
+  "expo": {
+    "name": "Quick Store",
+    "slug": "quick-store",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#f4f6f8",
+    "primaryColor": "#0f7b3f",
+    "assetBundlePatterns": ["**/*"],
+    "ios": { "supportsTablet": true },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#0f7b3f"
+      }
+    }
+  }
+}

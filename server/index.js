@@ -1,0 +1,203 @@
+import express from 'express';
+import cors from 'cors';
+import { ADAPTERS, VENDOR_META } from './adapters/index.js';
+import { getConfig, updateConfig } from './config.js';
+import { applyPricing } from './pricing.js';
+import { cached } from './cache.js';
+import { demoProducts } from './demo.js';
+import { errorHandler, mountPortal, startPortal } from './admin/public.js';
+import { can } from './admin/auth.js';
+import { ownProducts, storeVendorMeta } from './admin/catalogue.js';
+import { overlayCatalogue } from './admin/scraper.js';
+import { track } from './admin/insights.js';
+
+const app = express();
+app.use(cors());
+app.use(express.json());
+mountPortal(app);
+
+const CACHE_TTL = 60_000;
+
+app.get('/api/health', (_req, res) => res.json({ ok: true }));
+
+const publicConfig = () => ({ ...getConfig(), vendorMeta: { ...VENDOR_META, ...storeVendorMeta() } });
+app.get('/api/config', (_req, res) => res.json(publicConfig()));
+
+// Pricing is owned by the admin portal (scraper settings); only staff may change it.
+app.put('/api/config', (req, res, next) => {
+  if (!can(req, 'scraper', 'manage')) return next(Object.assign(new Error('Sign in to the admin to change pricing.'), { httpStatus: 401, expose: true }));
+  const next_ = updateConfig(req.body || {});
+  res.json({ ...next_, vendorMeta: VENDOR_META });
+});
+
+// Round-robin interleave so one big catalogue doesn't swamp the rest.
+function interleave(byVendor) {
+  const out = [];
+  const queues = Object.values(byVendor).filter((q) => q.length);
+  let idx = 0;
+  while (queues.length) {
+    const q = queues[idx % queues.length];
+    out.push(q.shift());
+    if (!q.length) queues.splice(idx % queues.length, 1);
+    else idx++;
+  }
+  return out;
+}
+
+async function runVendorQueries(req, fnName, cachePrefix) {
+  const config = getConfig();
+  const requested = req.query.vendors
+    ? String(req.query.vendors).split(',').map((s) => s.trim())
+    : Object.keys(ADAPTERS);
+  const active = requested.filter((id) => ADAPTERS[id] && config.vendors[id]?.enabled !== false);
+
+  // category filter is vendor-scoped: "takealot:12" applies only to that vendor
+  const catFilter = String(req.query.category || '');
+  const [catVendor, catId] = catFilter.includes(':') ? catFilter.split(':') : [null, catFilter || null];
+
+  let cursors = {};
+  try {
+    cursors = req.query.after ? JSON.parse(Buffer.from(String(req.query.after), 'base64url').toString()) : {};
+  } catch { /* ignore bad cursor */ }
+
+  const targets = active.filter((id) => !catVendor || id === catVendor);
+  const settled = await Promise.allSettled(
+    targets.map((id) => {
+      const args = fnName === 'search'
+        ? [req.query.q, { after: cursors[id], limit: 24, category: catVendor === id ? catId : null }]
+        : [{ after: cursors[id], limit: 24, category: catVendor === id ? catId : null }];
+      return cached(`${cachePrefix}:${id}:${catId || ''}:${cursors[id] || ''}:${req.query.q || ''}`, CACHE_TTL, () =>
+        ADAPTERS[id][fnName](...args)
+      );
+    })
+  );
+
+  const byVendor = {};
+  const vendorStatus = {};
+  const nextCursors = {};
+
+  settled.forEach((outcome, i) => {
+    const id = targets[i];
+    if (outcome.status === 'fulfilled') {
+      const { products: list, next, total } = outcome.value;
+      byVendor[id] = list.map((p) => applyPricing(p, id, config));
+      if (next) nextCursors[id] = next;
+      vendorStatus[id] = { ok: true, count: list.length, total, demo: false };
+    } else {
+      const err = outcome.reason;
+      const fallback = config.demoFallback ? demoProducts(id, req.query.q) : [];
+      byVendor[id] = fallback.map((p) => applyPricing(p, id, config));
+      vendorStatus[id] = {
+        ok: false,
+        error: err?.message || 'Vendor unavailable',
+        code: err?.status || 'error',
+        needsHuman: err?.status === 'needs-human',
+        demo: fallback.length > 0,
+        count: fallback.length,
+      };
+    }
+  });
+
+  let products;
+  const sort = String(req.query.sort || 'interleave');
+  if (sort === 'price' || sort === 'price-desc') {
+    products = Object.values(byVendor).flat();
+    products.sort((a, b) => {
+      const va = a.priceUSD ?? a.priceZAR ?? 0;
+      const vb = b.priceUSD ?? b.priceZAR ?? 0;
+      return sort === 'price' ? va - vb : vb - va;
+    });
+  } else {
+    products = interleave(byVendor);
+  }
+
+  const next = Object.keys(nextCursors).length
+    ? Buffer.from(JSON.stringify(nextCursors)).toString('base64url')
+    : null;
+
+  return { products, vendorStatus, next };
+}
+
+/** Catalogue prices win over the live rule for anything already imported, and
+ *  independent vendors' published products join the first page of results. */
+function withStorefrontExtras(req, products, q) {
+  const merged = overlayCatalogue(products);
+  if (req.query.after) return merged;
+  const own = ownProducts({ q: q || '', limit: 6 }).products;
+  if (!own.length) return merged;
+  const out = [...merged];
+  own.forEach((p, i) => out.splice(Math.min(out.length, (i + 1) * 4), 0, p));
+  return out;
+}
+
+// GET /api/search?q=tv&vendors=takealot,mrp&after=<opaque per-vendor cursor>
+app.get('/api/search', async (req, res) => {
+  const q = String(req.query.q || '').trim();
+  if (!q) return res.status(400).json({ error: 'Missing query param "q"' });
+  const { products, vendorStatus, next } = await runVendorQueries(req, 'search', 's');
+  const out = withStorefrontExtras(req, products, q);
+  if (!req.query.after) track({ type: 'search', path: q.toLowerCase(), title: q, value: out.length, visitor: String(req.query.visitor || '').slice(0, 64) || null, variant: ['personalised', 'holdout'].includes(req.query.variant) ? req.query.variant : null });
+  res.json({ query: q, products: out, vendors: vendorStatus, next });
+});
+
+// GET /api/browse?vendors=&category=takealot:12&after=&sort=price
+app.get('/api/browse', async (req, res) => {
+  const { products, vendorStatus, next } = await runVendorQueries(req, 'browse', 'b');
+  const out = withStorefrontExtras(req, products, '');
+  if (!req.query.after && req.query.category) track({ type: 'category', path: String(req.query.category), title: String(req.query.categoryName || req.query.category).slice(0, 200), visitor: String(req.query.visitor || '').slice(0, 64) || null, variant: ['personalised', 'holdout'].includes(req.query.variant) ? req.query.variant : null });
+  res.json({ products: out, vendors: vendorStatus, next });
+});
+
+// GET /api/categories — per-vendor department/category lists
+app.get('/api/categories', async (_req, res) => {
+  const config = getConfig();
+  const ids = Object.keys(ADAPTERS).filter((id) => config.vendors[id]?.enabled !== false);
+  const settled = await Promise.allSettled(
+    ids.map((id) => cached(`cats:${id}`, 600_000, () => ADAPTERS[id].categories()))
+  );
+  const out = {};
+  settled.forEach((s, i) => {
+    out[ids[i]] = {
+      ok: s.status === 'fulfilled',
+      categories: s.status === 'fulfilled' ? s.value : [],
+      error: s.status === 'rejected' ? s.reason?.message : null,
+    };
+  });
+  res.json(out);
+});
+
+app.get('/api/vendors/status', async (_req, res) => {
+  const config = getConfig();
+  const checks = await Promise.allSettled(
+    Object.keys(ADAPTERS).map((id) =>
+      cached(`health:${id}`, 120_000, () => ADAPTERS[id].search('tv', { limit: 1 }))
+    )
+  );
+  const status = {};
+  Object.keys(ADAPTERS).forEach((id, i) => {
+    const c = checks[i];
+    status[id] = {
+      enabled: config.vendors[id]?.enabled !== false,
+      ok: c.status === 'fulfilled',
+      error: c.status === 'rejected' ? c.reason?.message : null,
+    };
+  });
+  res.json(status);
+});
+
+// Production: serve the built storefront and admin portal from the same server.
+import { existsSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+const DIST = join(dirname(fileURLToPath(import.meta.url)), '..', 'dist');
+if (existsSync(DIST)) {
+  app.use(express.static(DIST, { index: false }));
+  app.get(/^\/(admin|vendor)(\/.*)?$/, (_req, res) => res.sendFile(join(DIST, 'admin.html')));
+  app.get(/^\/(?!api\/|uploads\/).*/, (_req, res) => res.sendFile(join(DIST, 'index.html')));
+}
+
+app.use(errorHandler);
+
+const PORT = Number(process.env.PORT) || 4000;
+app.listen(PORT, () => console.log(`[api] MegaDeals API on http://localhost:${PORT}`));
+startPortal();
