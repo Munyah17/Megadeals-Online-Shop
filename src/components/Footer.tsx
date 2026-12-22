@@ -14,10 +14,10 @@ function Footer() {
       <View style={s.cols}>
         <View style={[s.col, { flex: 1.4 }]}>
           <Text style={s.brand}>
-            quick<Text style={{ color: colors.accent }}>store</Text>
+            megadeals<Text style={{ color: colors.accent }}> online</Text>
           </Text>
           <Text style={s.blurb}>
-            Your one-stop marketplace — live products and prices from South Africa's biggest retailers, all in one place.
+            Your one-stop marketplace — thousands of products at great prices, delivered across Zimbabwe.
           </Text>
           <Text style={s.socials}>Facebook · X · Instagram · YouTube</Text>
         </View>
@@ -32,7 +32,7 @@ function Footer() {
         <View style={[s.col, { flex: 1.3 }]}>
           <Text style={s.colH}>Contact Us</Text>
           <Text style={s.link}>+263 77 000 0000</Text>
-          <Text style={s.link}>info@quickstore.example</Text>
+          <Text style={s.link}>info@megadeals.online</Text>
           <Text style={s.link}>Harare, Zimbabwe</Text>
           <Text style={s.colH}>{'\n'}We Accept</Text>
           <View style={s.payRow}>
@@ -43,7 +43,7 @@ function Footer() {
         </View>
       </View>
       <View style={s.bottom}>
-        <Text style={s.bottomText}>© 2026 Quick Store. All rights reserved.</Text>
+        <Text style={s.bottomText}>© 2026 Megadeals Online. All rights reserved.</Text>
         <Text style={s.bottomText}>Terms &amp; Conditions · Cookies · Sitemap</Text>
         <Text style={s.bottomText}>Proudly Zimbabwean · Shop Smart. Live Better.</Text>
       </View>

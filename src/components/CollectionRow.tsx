@@ -13,12 +13,11 @@ export interface Collection {
 
 interface Props {
   collection: Collection;
-  currency: 'USD' | 'ZAR';
   vendorMeta: VendorMetaMap | null;
   onViewAll: (c: CategoryRef) => void;
 }
 
-function CollectionRow({ collection, currency, vendorMeta, onViewAll }: Props) {
+function CollectionRow({ collection, vendorMeta, onViewAll }: Props) {
   if (!collection.products.length) return null;
   return (
     <View style={s.wrap}>
@@ -30,7 +29,7 @@ function CollectionRow({ collection, currency, vendorMeta, onViewAll }: Props) {
       </View>
       <ProductCarousel>
         {collection.products.slice(0, 12).map((p) => (
-          <ProductCard key={p.id} item={p} currency={currency} vendorMeta={vendorMeta} width={185} />
+          <ProductCard key={p.id} item={p} vendorMeta={vendorMeta} width={185} />
         ))}
       </ProductCarousel>
     </View>

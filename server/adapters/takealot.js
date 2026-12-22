@@ -1,4 +1,4 @@
-import { fetchJson, VendorError } from './base.js';
+import { fetchJsonResilient, VendorError } from './base.js';
 import { getConfig } from '../config.js';
 
 const api = () => getConfig().takealotApi;
@@ -6,15 +6,15 @@ const SECTIONS = 'products,filters,facets,sort_options,breadcrumbs,context';
 
 export default {
   id: 'takealot',
-  name: 'Takealot',
+  name: 'Global Space',
   color: '#0B79BF',
 
   async search(query, { after, limit = 24, category } = {}) {
     try {
-      const params = new URLSearchParams({ search: query || '' });
+      const params = new URLSearchParams({ qsearch: query || '' });
       if (after) params.set('after', after);
       if (category) params.set('filter', `Type:${category}`);
-      const data = await fetchJson(`${api()}/searches/${SECTIONS}?${params}`);
+      const data = await fetchJsonResilient(`${api()}/searches/${SECTIONS}?${params}`);
       const section = data?.sections?.products;
       const results = section?.results ?? [];
       const products = results.slice(0, limit).map(normalize).filter(Boolean);
@@ -33,7 +33,7 @@ export default {
   },
 
   async categories() {
-    const data = await fetchJson(`${api()}/searches/facets?search=`);
+    const data = await fetchJsonResilient(`${api()}/searches/facets?search=`);
     const results = data?.sections?.facets?.results ?? [];
     const dept = results.find(
       (f) => f?.facet?.discrete_facet?.display_name === 'Department'

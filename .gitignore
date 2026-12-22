@@ -4,6 +4,12 @@ dist/
 .expo/
 .probe/
 shots/
+server/browser/
 server/config.store.json
 .env
 *.log
+
+# dev probes & screenshots (throwaway)
+/probe-*.mjs
+/shot-*.mjs
+/*.png

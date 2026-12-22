@@ -8,7 +8,7 @@ let _catCache = null;
 
 export default {
   id: 'woolworths',
-  name: 'Woolworths',
+  name: 'Global Space',
   color: '#1a1a1a',
 
   async search(query, { after, limit = 24 } = {}) {

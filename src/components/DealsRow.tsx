@@ -8,12 +8,11 @@ import type { Product, VendorMetaMap } from '../types';
 
 interface Props {
   products: Product[];
-  currency: 'USD' | 'ZAR';
   vendorMeta: VendorMetaMap | null;
   onViewAll: () => void;
 }
 
-function DealsRow({ products, currency, vendorMeta, onViewAll }: Props) {
+function DealsRow({ products, vendorMeta, onViewAll }: Props) {
   const deals = products
     .filter((p) => (p.discountPercent ?? 0) > 0 || (p.listPriceZAR ?? 0) > (p.priceZAR ?? Infinity))
     .sort((a, b) => (b.discountPercent ?? 0) - (a.discountPercent ?? 0))
@@ -32,7 +31,7 @@ function DealsRow({ products, currency, vendorMeta, onViewAll }: Props) {
       </View>
       <ProductCarousel>
         {deals.map((p) => (
-          <ProductCard key={p.id} item={p} currency={currency} vendorMeta={vendorMeta} width={185} />
+          <ProductCard key={p.id} item={p} vendorMeta={vendorMeta} width={185} />
         ))}
       </ProductCarousel>
     </View>

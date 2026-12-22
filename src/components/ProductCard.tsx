@@ -5,17 +5,15 @@ import { useCart } from '../state/cart';
 import Icon from './Icon';
 import type { Product, VendorMetaMap } from '../types';
 
-const zar = new Intl.NumberFormat('en-ZA', { style: 'currency', currency: 'ZAR', maximumFractionDigits: 2 });
 const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 
 interface Props {
   item: Product;
-  currency: 'USD' | 'ZAR';
   vendorMeta: VendorMetaMap | null;
   width?: number;
 }
 
-function ProductCard({ item, currency, vendorMeta, width }: Props) {
+function ProductCard({ item, vendorMeta, width }: Props) {
   const { add } = useCart();
   const [added, setAdded] = useState(false);
   const meta = vendorMeta?.[item.vendor] || VENDOR_FALLBACK_META[item.vendor] || { name: item.vendor, color: colors.muted };
@@ -30,17 +28,10 @@ function ProductCard({ item, currency, vendorMeta, width }: Props) {
     setTimeout(() => setAdded(false), 1200);
   }, [add, item]);
 
-  const fmt = (usdV?: number | null, zarV?: number | null) =>
-    currency === 'USD' && usdV != null ? usd.format(usdV) : zarV != null ? zar.format(zarV) : null;
+  const fmt = (v?: number | null) => (v != null ? usd.format(v) : null);
 
-  const price = fmt(item.priceUSD, item.priceZAR) ?? '—';
-  const listPrice = fmt(item.listPriceUSD, item.listPriceZAR);
-  const alt =
-    currency === 'USD' && item.priceZAR != null
-      ? zar.format(item.priceZAR)
-      : item.priceUSD != null
-        ? usd.format(item.priceUSD)
-        : null;
+  const price = fmt(item.priceUSD) ?? '—';
+  const listPrice = fmt(item.listPriceUSD);
   const pct =
     item.discountPercent ??
     (item.listPriceZAR && item.priceZAR ? Math.round((1 - item.priceZAR / item.listPriceZAR) * 100) : null);
@@ -80,7 +71,6 @@ function ProductCard({ item, currency, vendorMeta, width }: Props) {
           {listPrice ? <Text style={s.was}>{listPrice}</Text> : null}
           {item.markupPercent ? <Text style={s.markup}>+{item.markupPercent}%</Text> : null}
         </View>
-        {alt ? <Text style={s.alt}>{alt}</Text> : null}
       </View>
 
       <Pressable onPress={onAdd} style={[s.cartBtn, added && s.cartBtnAdded]}>
@@ -130,7 +120,6 @@ const s = StyleSheet.create({
   price: { fontSize: 17, fontWeight: '900', color: colors.price },
   was: { fontSize: 12, color: colors.muted, textDecorationLine: 'line-through' },
   markup: { fontSize: 10, color: colors.success, fontWeight: '700' },
-  alt: { fontSize: 11, color: colors.muted },
   cartBtn: {
     backgroundColor: colors.accent,
     marginHorizontal: 10,

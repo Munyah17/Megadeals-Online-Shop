@@ -1,4 +1,4 @@
-# Quick Store — SA multivendor marketplace
+# Megadeals Online — SA multivendor marketplace
 
 One React Native codebase, two targets: **web** via Vite + react-native-web, **mobile** via Expo.
 

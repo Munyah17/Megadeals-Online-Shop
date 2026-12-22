@@ -31,7 +31,7 @@ function BenefitsStrip() {
         <View style={s.sellerLeft}>
           <Icon name="store" size={24} color={colors.accent} strokeWidth={1.7} />
           <View>
-            <Text style={s.sellerTitle}>Become a Seller on QuickStore</Text>
+            <Text style={s.sellerTitle}>Become a Seller on Megadeals Online</Text>
             <Text style={s.sellerSub}>Reach thousands of customers across Zimbabwe</Text>
           </View>
         </View>

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { api, del, post } from '../api';
 import { Link } from '../app';
-import { Btn, Card, CardHead, Confirm, Spinner, useToast } from '../ui';
+import { Btn, Card, CardHead, Confirm, PageHead, Spinner, useToast } from '../ui';
 import Icon from '../icons';
 
 interface Backup { name: string; size: number; created_at: string }

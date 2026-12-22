@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useContext, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import './admin.css';
 import { Portal, Shell, usePath, Link, RouterCtx } from './app';
@@ -118,6 +118,12 @@ function flattenNav(items: typeof NAV): { path: string; mod?: string }[] {
   ]);
 }
 
+function Redirect({ to }: { to: string }) {
+  const { go } = useContext(RouterCtx);
+  useEffect(() => { go(to); }, []);
+  return null;
+}
+
 function App() {
   const [path, go] = usePath();
   const vendor = path.startsWith('/vendor');
@@ -126,8 +132,8 @@ function App() {
       <Portal>
         {(me) => {
           const isVendor = !me.user!.role && me.user!.storeId != null;
-          if (isVendor && !vendor) { go('/vendor'); return null; }
-          if (!isVendor && vendor) { go('/admin'); return null; }
+          if (isVendor && !vendor) return <RouterCtx.Provider value={{ path, go }}><Redirect to="/vendor" /></RouterCtx.Provider>;
+          if (!isVendor && vendor) return <RouterCtx.Provider value={{ path, go }}><Redirect to="/admin" /></RouterCtx.Provider>;
           if (vendor) return <RouterCtx.Provider value={{ path, go }}><Shell vendor><VendorPortal path={path} /></Shell></RouterCtx.Provider>;
           const routes = ADMIN_ROUTES;
           const hit = routes.find((r) => r.re.test(path));

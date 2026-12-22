@@ -1,4 +1,4 @@
-import { fetchJson, fetchText } from '../adapters/base.js';
+import { fetchJson, fetchJsonResilient, fetchText } from '../adapters/base.js';
 import { getConfig } from '../config.js';
 import { httpError } from './db.js';
 
@@ -44,7 +44,7 @@ const takealot = {
   async list(ref, cursor) {
     const q = new URLSearchParams(ref);
     if (cursor) q.set('after', cursor);
-    const data = await fetchJson(`${tal()}/searches/products,context?${q}`, { timeoutMs: 20000 });
+    const data = await fetchJsonResilient(`${tal()}/searches/products,context?${q}`, { timeoutMs: 20000 });
     const s = data?.sections?.products;
     const products = (s?.results ?? []).map(({ product_views: v }) => {
       if (!v?.core?.id || !v.core.title) return null;
@@ -62,7 +62,7 @@ const takealot = {
   /** `pace` waits for a request slot, `maxOptions` caps the colour x size lookups. */
   async product(id, { pace = async () => {}, maxOptions = 40 } = {}) {
     let d;
-    try { d = await fetchJson(`${tal()}/product-details/PLID${id}?platform=desktop`, { timeoutMs: 20000 }); } catch (e) { if (gone(e)) return null; throw e; }
+    try { d = await fetchJsonResilient(`${tal()}/product-details/PLID${id}?platform=desktop`, { timeoutMs: 20000 }); } catch (e) { if (gone(e)) return null; throw e; }
     if (!d?.core?.title) return null;
     const main = offer(d);
     const out = {
@@ -109,7 +109,7 @@ async function variantsOf(root, pace, max) {
       if (!o.href || new URL(o.href).host !== host) continue;
       await pace();
       let next;
-      try { next = await fetchJson(o.href, { timeoutMs: 20000 }); } catch (e) { if (gone(e)) continue; throw e; }
+      try { next = await fetchJsonResilient(o.href, { timeoutMs: 20000 }); } catch (e) { if (gone(e)) continue; throw e; }
       await walk(next, depth + 1, options);
     }
   }

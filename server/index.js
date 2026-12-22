@@ -16,7 +16,11 @@ app.use(cors());
 app.use(express.json());
 mountPortal(app);
 
-const CACHE_TTL = 60_000;
+// Short TTLs in dev so local changes show almost immediately; keep prod defaults long.
+const IS_DEV = process.env.NODE_ENV !== 'production';
+const CACHE_TTL = IS_DEV ? 5_000 : 60_000;
+const CAT_TTL = IS_DEV ? 30_000 : 600_000;
+const HEALTH_TTL = IS_DEV ? 15_000 : 120_000;
 
 app.get('/api/health', (_req, res) => res.json({ ok: true }));
 
@@ -67,7 +71,8 @@ async function runVendorQueries(req, fnName, cachePrefix) {
         ? [req.query.q, { after: cursors[id], limit: 24, category: catVendor === id ? catId : null }]
         : [{ after: cursors[id], limit: 24, category: catVendor === id ? catId : null }];
       return cached(`${cachePrefix}:${id}:${catId || ''}:${cursors[id] || ''}:${req.query.q || ''}`, CACHE_TTL, () =>
-        ADAPTERS[id][fnName](...args)
+        ADAPTERS[id][fnName](...args),
+        IS_DEV ? 5_000 : 20_000 // negative cache so a 429 doesn't get re-hammered by parallel calls
       );
     })
   );
@@ -153,7 +158,7 @@ app.get('/api/categories', async (_req, res) => {
   const config = getConfig();
   const ids = Object.keys(ADAPTERS).filter((id) => config.vendors[id]?.enabled !== false);
   const settled = await Promise.allSettled(
-    ids.map((id) => cached(`cats:${id}`, 600_000, () => ADAPTERS[id].categories()))
+    ids.map((id) => cached(`cats:${id}`, CAT_TTL, () => ADAPTERS[id].categories()))
   );
   const out = {};
   settled.forEach((s, i) => {
@@ -170,7 +175,7 @@ app.get('/api/vendors/status', async (_req, res) => {
   const config = getConfig();
   const checks = await Promise.allSettled(
     Object.keys(ADAPTERS).map((id) =>
-      cached(`health:${id}`, 120_000, () => ADAPTERS[id].search('tv', { limit: 1 }))
+      cached(`health:${id}`, HEALTH_TTL, () => ADAPTERS[id].search('tv', { limit: 1 }))
     )
   );
   const status = {};

@@ -11,7 +11,7 @@ const FASHION_CATS = ['Ladies', 'Mens', 'Kids', 'Baby', 'Cellular'];
 
 export default {
   id: 'mrp',
-  name: 'MRP',
+  name: 'Global Space',
   color: '#E31837',
 
   async search(query, { after, limit = 24 } = {}) {

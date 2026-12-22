@@ -16,17 +16,15 @@ import CategoryTiles from './components/CategoryTiles';
 import DealsRow from './components/DealsRow';
 import PromoTiles from './components/PromoTiles';
 import CollectionRow, { type Collection } from './components/CollectionRow';
+import CollectionGrid from './components/CollectionGrid';
 import ProductCard from './components/ProductCard';
-import VendorChips from './components/VendorChips';
 import NewsletterBand from './components/NewsletterBand';
 import Footer from './components/Footer';
-import SettingsSheet from './components/SettingsSheet';
 import { CartProvider } from './state/cart';
 import {
   browseProducts,
   getCategories,
   getConfig,
-  saveConfig,
   searchProducts,
 } from './api/client';
 import { colors, pageContentWidth, pageMargin } from './theme';
@@ -43,10 +41,8 @@ const keyExtractor = (item: Product) => item.id;
 
 // Homepage collection rows — resolved live against each vendor's category tree.
 const COLLECTION_PICKS = [
-  { match: 'home & kitchen', title: 'Upgrade your kitchen' },
   { match: 'computer', title: 'Level up your PC here' },
   { match: 'sport', title: 'Gear up to get fit' },
-  { match: 'beauty', title: 'Shop all things beauty' },
 ];
 
 function resolveCategory(cats: CategoriesMap | null, match: string): CategoryRef | null {
@@ -80,8 +76,6 @@ function Marketplace() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [settingsOpen, setSettingsOpen] = useState(false);
-  const [currency, setCurrency] = useState<'USD' | 'ZAR'>('USD');
   const modeRef = useRef<'browse' | 'search'>('browse');
 
   const isHome = !committed && !activeCategory;
@@ -183,57 +177,32 @@ function Marketplace() {
     if (next && !loadingMore && !loading) runSearch(committed, { cursor: next, append: true });
   }, [next, loadingMore, loading, committed, runSearch]);
 
-  const onSaveConfig = useCallback(
-    async (patch: Partial<AppConfig>) => {
-      const c = await saveConfig(patch);
-      setConfig(c);
-      setVendorMeta(c.vendorMeta);
-      runSearch(committed);
-      getCategories().then(setCategories).catch(() => {});
-    },
-    [committed, runSearch]
-  );
-
-  const statusBanners = useMemo(
-    () =>
-      vendorStatus
-        ? Object.entries(vendorStatus).map(([id, st]) =>
-            st.ok ? null : (
-              <View key={id} style={s.statusRow}>
-                <Text style={s.statusLine}>
-                  {(vendorMeta?.[id]?.name || id)}: {st.demo ? 'showing demo products — ' : ''}{st.error}
-                </Text>
-              </View>
-            )
-          )
-        : null,
-    [vendorStatus, vendorMeta, committed, runSearch]
-  );
-
   const homeHeader = useMemo(
     () => (
       <View>
         <HeroBanner onShopNow={goHome} onPromo={promoPick} />
         <View style={{ marginTop: 14 }}><BenefitsStrip /></View>
         <CategoryTiles cats={categories} onSelect={selectCategory} onViewAll={() => setSelected([])} />
-        <DealsRow products={products} currency={currency} vendorMeta={vendorMeta} onViewAll={goHome} />
+        <DealsRow products={products} vendorMeta={vendorMeta} onViewAll={goHome} />
         <PromoTiles onPick={promoPick} />
-        {collections.map((c) => (
-          <CollectionRow key={`${c.category.vendor}:${c.category.id}`} collection={c} currency={currency} vendorMeta={vendorMeta} onViewAll={selectCategory} />
+        {collections[0] ? (
+          <CollectionRow key={`${collections[0].category.vendor}:${collections[0].category.id}`} collection={collections[0]} vendorMeta={vendorMeta} onViewAll={selectCategory} />
+        ) : null}
+        <CollectionGrid onPick={promoPick} />
+        {collections.slice(1).map((c) => (
+          <CollectionRow key={`${c.category.vendor}:${c.category.id}`} collection={c} vendorMeta={vendorMeta} onViewAll={selectCategory} />
         ))}
         <View style={s.gridHead}>
           <Text style={s.gridTitle}>Explore all products</Text>
         </View>
-        <VendorChips meta={vendorMeta} status={vendorStatus} selected={selected} onToggle={toggleVendor} />
       </View>
     ),
-    [goHome, promoPick, categories, selectCategory, products, currency, vendorMeta, collections, vendorStatus, selected, toggleVendor]
+    [goHome, promoPick, categories, selectCategory, products, vendorMeta, collections, vendorStatus, selected, toggleVendor]
   );
 
   const resultsHeader = useMemo(
     () => (
       <View>
-        <VendorChips meta={vendorMeta} status={vendorStatus} selected={selected} onToggle={toggleVendor} />
         <Text style={s.resultLabel}>
           {committed
             ? `Results for "${committed}"`
@@ -252,9 +221,6 @@ function Marketplace() {
         query={query}
         onQueryChange={setQuery}
         onSubmit={submit}
-        currency={currency}
-        onToggleCurrency={() => setCurrency((c) => (c === 'USD' ? 'ZAR' : 'USD'))}
-        onOpenSettings={() => setSettingsOpen(true)}
         onLogoPress={goHome}
       />
       <CategoryNav cats={categories} active={activeCategory} onSelect={selectCategory} />
@@ -272,7 +238,6 @@ function Marketplace() {
           contentContainerStyle={[s.list, { paddingHorizontal: horizontalMargin }]}
           ListHeaderComponent={
             <View>
-              {statusBanners}
               {isHome ? homeHeader : resultsHeader}
             </View>
           }
@@ -284,7 +249,7 @@ function Marketplace() {
           }
           renderItem={({ item }) => (
             <View style={s.cell}>
-              <ProductCard item={item} currency={currency} vendorMeta={vendorMeta} />
+              <ProductCard item={item} vendorMeta={vendorMeta} />
             </View>
           )}
           onEndReached={onEndReached}
@@ -304,8 +269,6 @@ function Marketplace() {
           windowSize={7}
         />
       )}
-
-      <SettingsSheet visible={settingsOpen} onClose={() => setSettingsOpen(false)} config={config} onSave={onSaveConfig} />
     </View>
   );
 }
@@ -326,12 +289,6 @@ const s = StyleSheet.create({
   emptyTitle: { fontSize: 18, fontWeight: '800', color: colors.text },
   emptySub: { fontSize: 14, color: colors.muted },
   errText: { color: colors.danger, fontWeight: '600' },
-  statusRow: {
-    flexDirection: 'row', alignItems: 'center', gap: 8,
-    backgroundColor: '#FFF7E6', borderRadius: 8, borderWidth: 1, borderColor: '#FDE3A7',
-    paddingHorizontal: 10, paddingVertical: 6, marginBottom: 6,
-  },
-  statusLine: { fontSize: 12, color: '#8A6D1F', flexShrink: 1 },
   resultLabel: { fontSize: 15, fontWeight: '800', color: colors.text, marginTop: 8 },
   gridHead: { marginTop: 30, marginBottom: 10 },
   gridTitle: { fontSize: 20, fontWeight: '900', color: colors.text, letterSpacing: -0.3 },
