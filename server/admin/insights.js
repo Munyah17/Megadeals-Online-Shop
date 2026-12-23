@@ -6,18 +6,7 @@ const RANGES = { today: "datetime('now','start of day')", week: "datetime('now',
 const daysOf = (d) => ([7, 30, 90].includes(Number(d)) ? Number(d) : 30);
 const money = (v) => Math.round((v ?? 0) * 100) / 100;
 
-export const topPages = (range) => {
-  const rows = all(`SELECT COALESCE(title,path) title, path, COUNT(*) views FROM events WHERE type IN ('view','search','category') AND created_at>=${Object.hasOwn(RANGES, range) ? RANGES[range] : RANGES.today} GROUP BY path ORDER BY views DESC, title LIMIT 10`);
-  // Product views are tracked as "source:sourceId" — resolve them to real product names.
-  for (const r of rows) {
-    const m = /^(takealot|game|woolworths|mrp):(.+)$/.exec(r.title);
-    if (m) {
-      const p = get('SELECT name FROM products WHERE source=? AND source_id=?', m[1], m[2]);
-      if (p) r.title = p.name;
-    }
-  }
-  return rows;
-};
+export const topPages = (range) => all(`SELECT COALESCE(title,path) title, path, COUNT(*) views FROM events WHERE type='view' AND substr(path,1,1)='/' AND substr(path,1,2)<>'//' AND path<>'/api' AND substr(path,1,5)<>'/api/' AND path<>'/admin' AND substr(path,1,7)<>'/admin/' AND path<>'/vendor' AND substr(path,1,8)<>'/vendor/' AND created_at>=${Object.hasOwn(RANGES, range) ? RANGES[range] : RANGES.today} GROUP BY path, title ORDER BY views DESC, title LIMIT 10`);
 
 export function track(e) {
   if (!getSetting('intelligence').trackSignals) return;

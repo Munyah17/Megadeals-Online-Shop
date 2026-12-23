@@ -104,6 +104,7 @@ CREATE TABLE IF NOT EXISTS orders (
   name TEXT, email TEXT, phone TEXT, address TEXT, city TEXT, country TEXT DEFAULT 'ZW', note TEXT,
   finished INTEGER NOT NULL DEFAULT 1, status TEXT NOT NULL DEFAULT 'pending',
   payment_method TEXT, payment_status TEXT NOT NULL DEFAULT 'pending', shipping_status TEXT NOT NULL DEFAULT 'not shipped',
+  delivery_method TEXT NOT NULL DEFAULT 'delivery',
   subtotal REAL NOT NULL DEFAULT 0, discount REAL NOT NULL DEFAULT 0, discount_code TEXT, shipping REAL NOT NULL DEFAULT 0,
   tax REAL NOT NULL DEFAULT 0, total REAL NOT NULL DEFAULT 0, variant TEXT, ip TEXT,
   created_at TEXT NOT NULL DEFAULT (datetime('now')), updated_at TEXT NOT NULL DEFAULT (datetime('now'))
@@ -167,6 +168,13 @@ export const all = (sql, ...args) => prep(sql).all(...args);
 export const get = (sql, ...args) => prep(sql).get(...args);
 export const run = (sql, ...args) => prep(sql).run(...args);
 export const count = (sql, ...args) => Number(Object.values(get(sql, ...args) ?? { n: 0 })[0] ?? 0);
+
+// Column migrations for databases created before a column existed.
+for (const [table, col, ddl] of [
+  ['orders', 'delivery_method', "ALTER TABLE orders ADD COLUMN delivery_method TEXT NOT NULL DEFAULT 'delivery'"],
+]) {
+  if (!db.prepare(`PRAGMA table_info(${table})`).all().some((c) => c.name === col)) db.exec(ddl);
+}
 
 let depth = 0;
 export function tx(fn) {

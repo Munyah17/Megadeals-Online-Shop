@@ -74,18 +74,19 @@ async function resolveItems(items, { check }) {
 
 export async function createOrder(body, { ip = null, user = null, draft = false } = {}) {
   const c = { name: text(body.name, 120), email: text(body.email)?.toLowerCase() ?? null, phone: text(body.phone, 40), address: text(body.address, 300), city: text(body.city, 80) };
-  if (!draft && (!c.name || !c.phone || !c.address || !c.city)) throw httpError(400, 'Enter a name, phone number, address and city.');
+  const deliveryMethod = body.deliveryMethod === 'pickup' ? 'pickup' : 'delivery';
+  if (!draft && (!c.name || !c.phone)) throw httpError(400, 'Enter a name and phone number.');
+  if (!draft && deliveryMethod === 'delivery' && (!c.address || !c.city)) throw httpError(400, 'Enter the delivery address and city.');
   if (c.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.email)) throw httpError(400, 'Enter a valid email address.');
   const payments = getSetting('payments');
   const method = payments.methods.find((m) => m.id === (body.paymentMethod || payments.default));
   if (!draft && !(method?.enabled && method.offline)) throw httpError(400, 'Choose a payment method.');
   const items = await resolveItems(body.items, { check: !draft });
-  const g = getSetting('general');
   const subtotal = money(items.reduce((n, i) => n + i.price * i.qty, 0));
 
   return tx(() => {
     const discount = discountFor(text(body.discountCode, 40), subtotal);
-    const shipping = g.freeDeliveryOver && subtotal >= g.freeDeliveryOver ? 0 : money(Number(g.deliveryFee) || 0);
+    const shipping = 0; // delivery is quote-after-ordering; pickup is always free
     const tax = money((subtotal - discount.amount) * (taxRate() / 100));
     let customerId = null;
     if (!draft) {
@@ -99,14 +100,25 @@ export async function createOrder(body, { ip = null, user = null, draft = false 
     const id = insert('orders', {
       ...c, customer_id: customerId, note: text(body.note, 1000), finished: !draft, payment_method: method?.id ?? null, subtotal, discount: discount.amount, discount_code: discount.code,
       shipping, tax, total: money(subtotal - discount.amount + shipping + tax), variant: ['personalised', 'holdout'].includes(body.variant) ? body.variant : null, ip,
+      delivery_method: deliveryMethod,
     });
     for (const i of items) insert('order_items', { ...i, order_id: id });
     if (!draft) {
       insert('payments', { order_id: id, charge_id: randomBytes(5).toString('hex').toUpperCase(), payer: c.name, amount: money(subtotal - discount.amount + shipping + tax), method: method.id });
       insert('invoices', { order_id: id });
       addHistory(id, user ? 'Order created in the admin' : 'Order placed by the customer', user);
+      if (deliveryMethod === 'delivery') addHistory(id, 'Delivery fee to be quoted — confirm the courier cost with the customer before payment');
     }
-    return { id, code: orderCode(id), total: money(subtotal - discount.amount + shipping + tax), instructions: method?.instructions || null };
+    const out = { id, code: orderCode(id), total: money(subtotal - discount.amount + shipping + tax), instructions: method?.instructions || null, deliveryMethod };
+    if (deliveryMethod === 'delivery') out.deliveryNote = 'Delivery fee will be confirmed by phone before payment.';
+    if (deliveryMethod === 'pickup') {
+      const storeIds = [...new Set(items.map((i) => i.store_id))];
+      out.pickupPoints = storeIds.map((sid) => {
+        const st = get('SELECT name,address,city,phone FROM stores WHERE id=?', sid);
+        return st ? { store: st.name, address: st.address, city: st.city, phone: st.phone } : null;
+      }).filter(Boolean);
+    }
+    return out;
   });
 }
 

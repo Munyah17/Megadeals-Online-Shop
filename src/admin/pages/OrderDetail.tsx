@@ -14,6 +14,7 @@ export default function OrderDetail({ id }: { id: number }) {
   const [comment, setComment] = useState('');
   const [editOpen, setEditOpen] = useState(false);
   const [shipOpen, setShipOpen] = useState(false);
+  const [feeOpen, setFeeOpen] = useState(false);
   const [retOpen, setRetOpen] = useState(false);
   const load = () => api(`/api/admin/orders/${id}`).then((x) => setO(x as never)).catch((e) => toast(e.message, true));
   useEffect(() => { load(); }, [id]);
@@ -63,7 +64,15 @@ export default function OrderDetail({ id }: { id: number }) {
               <div style={{ padding: '12px 16px', display: 'grid', gap: 5, justifyItems: 'end', fontSize: 13 }}>
                 <div>Subtotal <b className="mono" style={{ marginLeft: 18 }}>{fmt(order.subtotal as never)}</b></div>
                 {(order.discount as never as number) ? <div>Discount{(order.discount_code as never) ? ` (${order.discount_code})` : ''} <b className="mono" style={{ marginLeft: 18 }}>−{fmt(order.discount as never)}</b></div> : null}
-                <div>Delivery <b className="mono" style={{ marginLeft: 18 }}>{fmt(order.shipping as never)}</b></div>
+                {(order.delivery_method as never) === 'pickup'
+                  ? <div>Pickup <b className="mono" style={{ marginLeft: 18 }}>free</b></div>
+                  : <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                      Delivery
+                      {(order.shipping as never as number) > 0
+                        ? <b className="mono" style={{ marginLeft: 18 }}>{fmt(order.shipping as never)}</b>
+                        : <span className="small" style={{ color: 'var(--warn, #b7791f)', fontWeight: 600 }}>fee to be confirmed</span>}
+                      {order.payment_status === 'pending' ? <Btn kind="ghost" sm onClick={() => setFeeOpen(true)}>{(order.shipping as never as number) > 0 ? 'Edit fee' : 'Set fee'}</Btn> : null}
+                    </div>}
                 {(order.tax as never as number) ? <div>Tax <b className="mono" style={{ marginLeft: 18 }}>{fmt(order.tax as never)}</b></div> : null}
                 <div style={{ fontSize: 16, borderTop: '1px solid var(--border)', paddingTop: 6 }}>Total <b className="mono" style={{ marginLeft: 18 }}>{fmt(order.total as never)}</b></div>
               </div>
@@ -143,6 +152,7 @@ export default function OrderDetail({ id }: { id: number }) {
               <KV items={[
                 ['Name', order.name as never], ['Email', order.email as never], ['Phone', order.phone as never],
                 ['Address', order.address as never], ['City', order.city as never], ['Note', order.note as never],
+                ['Fulfilment', ((order.delivery_method as never) === 'pickup' ? 'Pickup — customer collects' : 'Delivery — courier') as never],
                 ['Placed', when(order.created_at as never)], ['Payment method', (order.payment_method_name as never) ?? '—'],
                 ['Their orders', order.customerOrders as never],
               ]} />
@@ -178,6 +188,18 @@ export default function OrderDetail({ id }: { id: number }) {
         <Field label="Tracking reference"><In id="ship-tracking" placeholder="optional" /></Field>
       </Modal> : null}
       {retOpen ? <ReturnModal id={id} total={order.total as never as number} onClose={() => setRetOpen(false)} onSaved={() => { setRetOpen(false); load(); }} /> : null}
+      {feeOpen ? <Modal title="Set the delivery fee" onClose={() => setFeeOpen(false)} footer={<>
+        <Btn kind="ghost" onClick={() => setFeeOpen(false)}>Cancel</Btn>
+        <Btn onClick={async () => {
+          const fee = (document.getElementById('delivery-fee') as HTMLInputElement).value;
+          await upd({ shipping: Number(fee) }, 'Delivery fee saved — the customer can now pay the full total');
+          setFeeOpen(false);
+        }}>Save fee</Btn>
+      </>}>
+        <Field label="Courier fee ($)" hint="Quote the real courier cost for this order, then confirm it with the customer before they pay. The order total updates automatically.">
+          <In id="delivery-fee" type="number" step="any" defaultValue={String(order.shipping ?? '')} placeholder="e.g. 5" />
+        </Field>
+      </Modal> : null}
     </>
   );
 }
@@ -195,7 +217,7 @@ function EditCustomer({ order, onClose, onSaved }: { order: Record<string, never
       {(['name', 'email', 'phone', 'address', 'city'] as const).map((k) => (
         <Field key={k} label={k[0].toUpperCase() + k.slice(1)}><In value={f[k] as string} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></Field>
       ))}
-      <Field label="Note"><In value={f.note as string} onChange={(e) => setF({ ...f, note: e.target.value })} /></Field>
+      <Field label="Note"><In value={f.note as string} onChange={(e) => setF({ ...f, note: e.target.value } as typeof f)} /></Field>
     </Modal>
   );
 }

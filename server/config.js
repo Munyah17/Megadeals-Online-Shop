@@ -22,6 +22,7 @@ const defaults = () => ({
     takealot: { enabled: envBool('VENDOR_TAKEALOT', true) },
     woolworths: { enabled: envBool('VENDOR_WOOLWORTHS', true) },
     mrp: { enabled: envBool('VENDOR_MRP', true) },
+    game: { enabled: envBool('VENDOR_GAME', true) },
   },
   demoFallback: envBool('DEMO_FALLBACK', true),
 });

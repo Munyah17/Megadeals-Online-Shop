@@ -39,10 +39,11 @@ export default defineConfig({
     port: 4321,
     strictPort: false, // if taken, move to the next free port rather than fail
     watch: {
-      ignored: ['**/server/browser/.game-profile/**', '**/.probe/**', '**/server/config.store.json'],
+      ignored: ['**/server/browser/**', '**/.probe/**', '**/server/config.store.json'],
     },
     proxy: {
       '/api': { target: 'http://localhost:4000', changeOrigin: true },
+      '/uploads': { target: 'http://localhost:4000', changeOrigin: true },
     },
   },
 });

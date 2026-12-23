@@ -1,6 +1,6 @@
 // Sidebar structure. `mod` = permission module required to see the item.
 export interface NavItem {
-  label: string; icon: string; mod?: string; badge?: 'orders' | 'payments' | 'vendors' | 'withdrawals' | 'contact' | 'vendorProducts' | 'review';
+  label: string; icon?: string; mod?: string; badge?: 'orders' | 'payments' | 'vendors' | 'withdrawals' | 'contact' | 'vendorProducts' | 'review';
   path?: string; plugin?: string; children?: NavItem[];
 }
 

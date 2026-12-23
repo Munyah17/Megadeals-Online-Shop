@@ -7,9 +7,14 @@ import { createOrder, orderCode, storeBalance } from './orders.js';
 import { bulkProducts, getProduct, listProducts, ownProducts, saveProduct, saveUpload, deleteUpload } from './catalogue.js';
 import { runBatch, startScheduler } from './scraper.js';
 import { pruneEvents, track } from './insights.js';
+import { proxyImage } from '../conceal.js';
 
 const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 const S = (v, max = 300) => String(v ?? '').trim().slice(0, max) || null;
+const firstPartyPath = (v) => {
+  const path = S(v);
+  return path && path.startsWith('/') && !path.startsWith('//') && !/^\/(api|admin|vendor)(\/|$)/.test(path) ? path : null;
+};
 const HOUR = 3600_000;
 
 /** Everything behind the admin portal, the vendor portal and the storefront's store features. */
@@ -63,7 +68,7 @@ function publicRoutes(app) {
     const p = getProduct(String(req.params.id).replace(/^own-/, ''));
     if (p.status !== 'published' || get('SELECT status FROM stores WHERE id=?', p.store_id).status !== 'approved') throw httpError(404, 'That product is no longer for sale.');
     res.json({
-      id: p.id, name: p.name, description: p.description, brand: p.brand, price: p.price, sale_price: p.sale_price, in_stock: !!p.in_stock, images: p.images, attributes: p.attributes, rating: p.rating, store: { id: p.store_id, name: p.store },
+      id: p.id, name: p.name, description: p.description, brand: p.brand, price: p.price, sale_price: p.sale_price, in_stock: !!p.in_stock, images: Array.isArray(p.images) ? p.images.map(proxyImage) : p.images, attributes: p.attributes, rating: p.rating, store: { id: p.store_id, name: p.store },
       variants: p.variants.map((v) => ({ id: v.id, options: v.options, price: v.price ?? p.price, sale_price: v.price != null ? v.sale_price : p.sale_price, in_stock: !!v.in_stock })),
     });
   });
@@ -86,7 +91,9 @@ function publicRoutes(app) {
     rateLimit(`track:${req.ip}`, 600, HOUR);
     const type = String(req.body.type);
     if (!['view', 'impression', 'click', 'cart', 'purchase'].includes(type)) throw httpError(400, 'Unknown event type.');
-    track({ type, path: S(req.body.path), title: S(req.body.title), visitor: S(req.body.visitor, 64), variant: ['personalised', 'holdout'].includes(req.body.variant) ? req.body.variant : null, placement: S(req.body.placement, 60), strategy: S(req.body.strategy, 60) });
+    const path = type === 'view' ? firstPartyPath(req.body.path) : S(req.body.path);
+    if (type === 'view' && !path) throw httpError(400, 'Only storefront page paths can be recorded as visits.');
+    track({ type, path, title: S(req.body.title), visitor: S(req.body.visitor, 64), variant: ['personalised', 'holdout'].includes(req.body.variant) ? req.body.variant : null, placement: S(req.body.placement, 60), strategy: S(req.body.strategy, 60) });
     res.status(204).end();
   });
   app.post('/api/newsletter', (req, res) => {
@@ -154,7 +161,7 @@ function vendorRoutes(app) {
 
   // Vendors see their own lines and where to deliver, not other stores' items or the order total
   r.get('/orders', (req, res) => {
-    const out = list({ select: 'o.id,o.name,o.phone,o.address,o.city,o.status,o.payment_status,o.created_at', from: 'orders o', where: ['o.finished=1', 'EXISTS (SELECT 1 FROM order_items i WHERE i.order_id=o.id AND i.store_id=?)'], args: [id(req)], columns: { id: 'o.id', created_at: 'o.created_at', status: 'o.status' }, search: ['o.name'] }, req.query);
+    const out = list({ select: 'o.id,o.name,o.phone,o.address,o.city,o.delivery_method,o.status,o.payment_status,o.created_at', from: 'orders o', where: ['o.finished=1', 'EXISTS (SELECT 1 FROM order_items i WHERE i.order_id=o.id AND i.store_id=?)'], args: [id(req)], columns: { id: 'o.id', created_at: 'o.created_at', status: 'o.status' }, search: ['o.name'] }, req.query);
     out.rows = out.rows.map((o) => {
       const items = all('SELECT name,options,qty,price,commission FROM order_items WHERE order_id=? AND store_id=?', o.id, id(req)).map((i) => ({ ...i, options: parse(i.options, null) }));
       return { ...o, code: orderCode(o.id), items, total: items.reduce((n, i) => n + i.qty * i.price, 0), earns: items.reduce((n, i) => n + i.qty * i.price - i.commission, 0) };

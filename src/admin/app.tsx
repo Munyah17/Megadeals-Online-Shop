@@ -91,7 +91,7 @@ function SideItem({ item, depth = 0 }: { item: NavItem; depth?: number }) {
   const badgeCount = item.badge ? badges[item.badge] ?? 0 : 0;
   const inner = (
     <>
-      <Icon name={item.icon} size={17} />
+      {item.icon ? <Icon name={item.icon} size={17} /> : null}
       <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.label}</span>
       {badgeCount ? <span className="badge-dot">{badgeCount > 99 ? '99+' : badgeCount}</span> : null}
       {item.children ? <Icon name="chevD" size={13} className={`chev${open ? ' open' : ''}`} /> : null}
@@ -167,13 +167,14 @@ function PasswordModal({ onClose }: { onClose: () => void }) {
 
 export function Shell({ children, vendor }: { children: React.ReactNode; vendor?: boolean }) {
   const { me, refresh } = useAuth();
-  const { go } = useRouter();
+  const { path, go } = useRouter();
   const [badges, setBadges] = useState<Record<string, number>>({});
   const [menuOpen, setMenuOpen] = useState(false);
   const [pwOpen, setPwOpen] = useState(false);
-  const [sideHidden, setSideHidden] = useState(false);
+  const [isMobile, setIsMobile] = useState(() => window.matchMedia('(max-width: 900px)').matches);
+  const [sideHidden, setSideHidden] = useState(() => window.matchMedia('(max-width: 900px)').matches);
   const user = me.user!;
-  const plugins = (badges.plugins ?? {}) as Record<string, boolean>;
+  const plugins = (badges.plugins ?? {}) as unknown as Record<string, boolean>;
   const dropRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -189,6 +190,20 @@ export function Shell({ children, vendor }: { children: React.ReactNode; vendor?
     return () => document.removeEventListener('mousedown', h);
   }, []);
 
+  useEffect(() => {
+    const media = window.matchMedia('(max-width: 900px)');
+    const onChange = (e: MediaQueryListEvent) => {
+      setIsMobile(e.matches);
+      setSideHidden(e.matches);
+    };
+    media.addEventListener('change', onChange);
+    return () => media.removeEventListener('change', onChange);
+  }, []);
+
+  useEffect(() => {
+    if (isMobile) setSideHidden(true);
+  }, [path, isMobile]);
+
   const nav = vendor ? VENDOR_NAV : NAV;
   const items = nav.filter((i) => !i.plugin || plugins?.[i.plugin] !== false)
     .map((i) => i.children ? { ...i, children: i.children.filter((c) => !c.plugin || plugins?.[c.plugin] !== false) } : i)
@@ -198,6 +213,11 @@ export function Shell({ children, vendor }: { children: React.ReactNode; vendor?
   return (
     <div className="shell">
       <div className={`sidebar${sideHidden ? ' hidden' : ''}`}>
+        {isMobile ? (
+          <button className="side-close" aria-label="Close menu" onClick={() => setSideHidden(true)}>
+            <Icon name="x" size={18} />
+          </button>
+        ) : null}
         <div className="side-scroll">
           {items.map((i) => <SideItem key={i.label} item={i} />)}
         </div>
@@ -207,6 +227,7 @@ export function Shell({ children, vendor }: { children: React.ReactNode; vendor?
           </div>
         )}
       </div>
+      {isMobile && !sideHidden ? <div className="side-backdrop" onClick={() => setSideHidden(true)} /> : null}
       <div className="main">
         <div className="topbar">
           <button className="tbtn" onClick={() => setSideHidden((h) => !h)}><Icon name="menu" size={19} /></button>

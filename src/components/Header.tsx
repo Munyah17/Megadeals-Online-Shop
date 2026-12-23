@@ -29,7 +29,7 @@ function Header({ query, onQueryChange, onSubmit, onLogoPress }: Props) {
       {/* main navy header — logo at the page margin, search dead-centre, icons right */}
       <View style={[s.bar, { paddingHorizontal: margin }]}>
         <Pressable onPress={onLogoPress}>
-          <Text style={s.logo}>
+          <Text style={[s.logo, isMobile && s.logoMobile]}>
             Megadeals<Text style={{ color: colors.accent }}> Online</Text>
           </Text>
         </Pressable>
@@ -42,9 +42,9 @@ function Header({ query, onQueryChange, onSubmit, onLogoPress }: Props) {
           </View>
         ) : null}
 
-        <View style={[s.icons, compactIcons && { gap: 24 }]}>
+        <View style={[s.icons, compactIcons && { gap: 24 }, isMobile && { gap: 18 }]}>
           <Pressable style={s.iconBtn}>
-            <Icon name="user" size={24} color="#fff" strokeWidth={1.8} />
+            <Icon name="user" size={isMobile ? 20 : 24} color="#fff" strokeWidth={1.8} />
             {!compactIcons ? (
               <View>
                 <Text style={s.iconTitle}>Account</Text>
@@ -53,7 +53,7 @@ function Header({ query, onQueryChange, onSubmit, onLogoPress }: Props) {
             ) : null}
           </Pressable>
           <Pressable style={s.iconBtn}>
-            <Icon name="heart" size={24} color="#fff" strokeWidth={1.8} />
+            <Icon name="heart" size={isMobile ? 20 : 24} color="#fff" strokeWidth={1.8} />
             {!compactIcons ? (
               <View>
                 <Text style={s.iconTitle}>Wishlist</Text>
@@ -62,7 +62,7 @@ function Header({ query, onQueryChange, onSubmit, onLogoPress }: Props) {
           </Pressable>
           <Pressable style={s.iconBtn}>
             <View>
-              <Icon name="cart" size={24} color="#fff" strokeWidth={1.8} />
+              <Icon name="cart" size={isMobile ? 20 : 24} color="#fff" strokeWidth={1.8} />
               {count > 0 ? (
                 <View style={s.badge}>
                   <Text style={s.badgeText}>{count > 99 ? '99+' : count}</Text>
@@ -78,8 +78,6 @@ function Header({ query, onQueryChange, onSubmit, onLogoPress }: Props) {
           </Pressable>
         </View>
       </View>
-
-      {/* mobile: no search in the header */}
     </View>
   );
 }
@@ -96,6 +94,7 @@ const s = StyleSheet.create({
     position: 'relative',
   },
   logo: { color: '#fff', fontSize: 21, fontWeight: '600', letterSpacing: -0.3 },
+  logoMobile: { fontSize: 18 },
   // absolute overlay: the search bar's centre is always the bar's centre
   searchWrap: {
     position: 'absolute',
@@ -110,15 +109,15 @@ const s = StyleSheet.create({
   iconSub: { color: '#9AA2C5', fontSize: 12, fontWeight: '500', marginTop: 1 },
   badge: {
     position: 'absolute',
-    top: -7,
-    left: -7,
+    top: -6,
+    left: -6,
     backgroundColor: colors.accent,
-    borderRadius: 9,
-    minWidth: 17,
-    height: 17,
+    borderRadius: 8,
+    minWidth: 15,
+    height: 15,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 4,
+    paddingHorizontal: 3,
   },
-  badgeText: { color: colors.navyDark, fontSize: 10, fontWeight: '900' },
+  badgeText: { color: colors.navyDark, fontSize: 9, fontWeight: '900' },
 });

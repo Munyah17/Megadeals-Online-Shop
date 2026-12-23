@@ -146,7 +146,7 @@ function StoreDetail({ id }: { id: number }) {
         <div className="grid" style={{ gap: 16 }}>
           <div className="grid" style={{ gridTemplateColumns: '1fr 1fr 1fr' }}>
             {[['Products', s.products], ['Published', s.published], ['Orders', s.orders]].map(([l, v]) => (
-              <div key={l as string} className="stat mini"><div className="n">{v as number}</div><div className="l">{l}</div></div>
+              <div key={l as string} className="stat mini"><div className="n">{v as React.ReactNode}</div><div className="l">{l}</div></div>
             ))}
           </div>
           {bal ? (

@@ -55,7 +55,7 @@ export function CardHead({ title, children, sub }: { title: React.ReactNode; chi
 export const Spinner = () => <div className="center"><span className="spin" /></div>;
 export const Empty = ({ children }: { children: React.ReactNode }) => <div className="empty">{children}</div>;
 
-export function Field({ label, hint, children }: { label?: React.ReactNode; hint?: string; children: React.ReactNode }) {
+export function Field({ label, hint, children }: { label?: React.ReactNode; hint?: string; children?: React.ReactNode }) {
   return (
     <div className="f">
       {label ? <label>{label}</label> : null}
@@ -85,8 +85,16 @@ const STATUS_COLORS: Record<string, string> = {
   canceled: 'red', cancelled: 'red', failed: 'red', rejected: 'red', error: 'red', unavailable: 'red', disabled: 'red', blocked: 'red', nomatch: 'red',
   running: 'blue', picked: 'blue', delivering: 'blue', refunded: 'purple', waiting: 'blue',
 };
+const STATUS_ICONS: Record<string, string> = {
+  pending: 'clock', queued: 'clock', waiting: 'clock', review: 'clock',
+  processing: 'reload', running: 'reload', picked: 'reload', delivering: 'reload',
+  completed: 'check', paid: 'check', published: 'check', active: 'check', approved: 'check', delivered: 'check', done: 'check',
+  canceled: 'x', cancelled: 'x', failed: 'x', rejected: 'x', error: 'x',
+  refunded: 'reload', 'not shipped': 'box',
+};
 export function Badge({ v, text }: { v: string; text?: string }) {
-  return <span className={`badge b-${STATUS_COLORS[String(v).toLowerCase()] ?? 'gray'}`}>{text ?? v}</span>;
+  const key = String(v).toLowerCase();
+  return <span className={`badge b-${STATUS_COLORS[key] ?? 'gray'}`}>{STATUS_ICONS[key] ? <Icon name={STATUS_ICONS[key]} size={11} stroke={2} /> : null}{text ?? v}</span>;
 }
 
 // ---------- modal ----------
@@ -149,10 +157,19 @@ export function useList<T = any>(path: string, initial: Partial<ListQuery> = {},
   return { data, loading, error, query, patch, reload, setQuery };
 }
 
-export function DataTable<T extends { id: number }>({ list, columns, onRow, bulk, searchPlaceholder = 'Search…', reloadKey, filters, perOptions = [10, 20, 50] }: {
+function pageNums(cur: number, last: number): (number | '…')[] {
+  if (last <= 7) return Array.from({ length: last }, (_, i) => i + 1);
+  const set = new Set<number>(cur <= 4 ? [1, 2, 3, 4, 5, last] : cur >= last - 3 ? [1, last - 4, last - 3, last - 2, last - 1, last] : [1, cur - 1, cur, cur + 1, last]);
+  const nums = [...set].filter((n) => n >= 1 && n <= last).sort((a, b) => a - b);
+  const out: (number | '…')[] = [];
+  nums.forEach((n, i) => { if (i && n - nums[i - 1] > 1) out.push('…'); out.push(n); });
+  return out;
+}
+
+export function DataTable<T extends { id: number }>({ list, columns, onRow, bulk, searchPlaceholder = 'Search…', reloadKey, filters, actions, perOptions = [10, 20, 50] }: {
   list: ReturnType<typeof useList<T>>; columns: Col<T>[]; onRow?: (row: T) => void;
   bulk?: { label: string; action: (ids: number[]) => Promise<void> | void; confirm?: string }[];
-  searchPlaceholder?: string; reloadKey?: unknown; filters?: React.ReactNode; perOptions?: number[];
+  searchPlaceholder?: string; reloadKey?: unknown; filters?: React.ReactNode; actions?: React.ReactNode; perOptions?: number[];
 }) {
   const { data, loading, error, query, patch, reload } = list;
   const [sel, setSel] = useState<Set<number>>(new Set());
@@ -201,6 +218,7 @@ export function DataTable<T extends { id: number }>({ list, columns, onRow, bulk
           <span style={{ position: 'absolute', right: 9, top: 8, color: '#94a3b8' }}><Icon name="search" size={15} /></span>
         </div>
         <div className="spacer" />
+        {actions}
         <Btn kind="ghost" sm icon="reload" onClick={() => reload()} title="Reload">Reload</Btn>
       </div>
       {error ? <div className="alertbox err" style={{ margin: 14 }}><Icon name="alert" size={16} /> {error}</div> : null}
@@ -235,14 +253,18 @@ export function DataTable<T extends { id: number }>({ list, columns, onRow, bulk
         </div>
       )}
       <div className="pager">
-        <span>Show {rows.length && data ? (data.page - 1) * data.per + 1 : 0} to {data ? (data.page - 1) * data.per + rows.length : 0} in <b>{data?.total ?? 0}</b> records</span>
-        <div className="spacer" />
         <select className="sel" style={{ width: 70, padding: '4px 24px 4px 8px' }} value={query.per} onChange={(e) => patch({ per: Number(e.target.value) })}>
           {perOptions.map((n) => <option key={n} value={n}>{n}</option>)}
         </select>
-        <Btn kind="ghost" sm icon="chevL" disabled={!data || data.page <= 1} onClick={() => patch({ page: data!.page - 1 })} />
-        <span style={{ minWidth: 70, textAlign: 'center' }}>{data?.page ?? 1} / {pages}</span>
-        <Btn kind="ghost" sm icon="chevR" disabled={!data || data.page >= pages} onClick={() => patch({ page: data!.page + 1 })} />
+        <span className="muted small">Show from {rows.length && data ? (data.page - 1) * data.per + 1 : 0} to {data ? (data.page - 1) * data.per + rows.length : 0} in <b>{data?.total ?? 0}</b> records</span>
+        <div className="spacer" />
+        <Btn kind="ghost" sm disabled={!data || data.page <= 1} onClick={() => patch({ page: data!.page - 1 })}>« Previous</Btn>
+        {pageNums(data?.page ?? 1, pages).map((n, i) => n === '…' ? (
+          <span key={`e${i}`} className="muted" style={{ padding: '0 4px' }}>…</span>
+        ) : (
+          <button key={n} className={`btn sm${n === data?.page ? '' : ' ghost'}`} style={{ minWidth: 30 }} onClick={() => patch({ page: n as number })}>{n}</button>
+        ))}
+        <Btn kind="ghost" sm disabled={!data || data.page >= pages} onClick={() => patch({ page: data!.page + 1 })}>Next »</Btn>
       </div>
     </Card>
   );

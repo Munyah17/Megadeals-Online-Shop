@@ -26,11 +26,18 @@ export function priceZarToUsd(priceZAR, vendorId, config) {
 
 export function applyPricing(product, vendorId, config) {
   const showList = config.useListPrice !== false;
+  // Public payloads carry ONLY the final USD prices. The rand cost price and
+  // the markup percent are the business's margin structure — never sent to
+  // browsers, even though nothing in the UI renders them.
+  const { priceZAR: _pz, listPriceZAR: _lpz, url: _u, ...rest } = product;
   return {
-    ...product,
-    ...(showList ? null : { listPriceZAR: null, discountPercent: null }),
+    ...rest,
+    priceZAR: null,
+    listPriceZAR: null,
+    // the supplier's product page — customers must never land there
+    url: null,
+    discountPercent: showList ? product.discountPercent : null,
     priceUSD: priceZarToUsd(product.priceZAR, vendorId, config),
     listPriceUSD: showList ? priceZarToUsd(product.listPriceZAR, vendorId, config) : null,
-    markupPercent: config.vendorMarkups?.[vendorId] ?? config.markupPercent ?? 0,
   };
 }

@@ -40,13 +40,18 @@ function GeneralTab() {
         </div>
       </Card>
       <Card>
-        <CardHead title="Delivery" sub="Charged at checkout on every order" />
+        <CardHead title="Delivery" sub="How orders reach customers" />
         <div className="card-b">
-          <div className="row2">
-            <Field label="Delivery fee ($)"><In type="number" step="any" value={String(v.deliveryFee)} onChange={(e) => set('deliveryFee', e.target.value === '' ? 0 : +e.target.value)} /></Field>
-            <Field label="Label"><In value={v.deliveryLabel} onChange={(e) => set('deliveryLabel', e.target.value)} /></Field>
-          </div>
-          <Field label="Free delivery over ($)" hint="Empty = never free."><In type="number" step="any" value={v.freeDeliveryOver ?? ''} onChange={(e) => set('freeDeliveryOver', e.target.value === '' ? null : +e.target.value)} /></Field>
+          <p className="small" style={{ margin: 0, lineHeight: 1.7 }}>
+            Customers choose <b>Pickup</b> (always free — they collect from each store) or <b>Delivery</b> at checkout.
+            Delivery uses the <b>quote-after-ordering</b> model: no fee is charged upfront. After the order arrives,
+            open it, check the real courier cost, and press <b>Set fee</b> — the order total updates and you confirm
+            it with the customer before payment. This keeps big or heavy orders priced correctly instead of a flat
+            fee that loses money on fridges and overcharges for cables.
+          </p>
+          <p className="small muted" style={{ margin: 0, lineHeight: 1.7 }}>
+            Pickup points come from each store's profile address — make sure Global Space Web's store profile has its pickup address filled in.
+          </p>
         </div>
       </Card>
       <div style={{ gridColumn: '1 / -1', display: 'flex', justifyContent: 'flex-end' }}>

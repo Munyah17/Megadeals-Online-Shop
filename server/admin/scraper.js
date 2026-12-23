@@ -2,6 +2,7 @@ import { all, count, get, getSetting, insert, parse, PLATFORM_STORE, run, setSet
 import { getConfig } from '../config.js';
 import { autoPrice } from './prices.js';
 import { adapterId, imagesFor, matchScore, SOURCE_NAMES, SOURCES } from './sources.js';
+import { decodeProductId } from '../conceal.js';
 
 /**
  * The importer behind Global Space Web. It only ever touches products in the platform store:
@@ -69,7 +70,8 @@ function applyRefresh(product, p, { details = false } = {}) {
   if (full) {
     next.details_at = nowSql();
     // Pictures chosen by hand stay; the single listing picture is replaced by the full gallery once.
-    if (!product.details_at && p.rawImages?.length) next.images = imagesFor(p, s);
+    // Hand-picked pictures stay — but an empty gallery is never a choice, it's missing data. Heal it.
+    if ((!product.details_at || !parse(product.images, []).length) && p.rawImages?.length) next.images = imagesFor(p, s);
     if (!product.brand && p.brand) next.brand = p.brand;
   }
   if (!product.price_fixed) Object.assign(next, autoPrice({ ...product, ...next }) ?? {});
@@ -199,7 +201,7 @@ async function matchOne(p, source, tally) {
     problem(source, `Product ${p.id}`, e.message, p.id);
   }
 }
-const searchUrl = (source, term) => new URL({ woolworths: 'https://www.woolworths.co.za/cat?Ntt=', mrp: 'https://www.mrp.com/en_za/search?q=' }[source] + encodeURIComponent(term));
+const searchUrl = (source, term) => new URL({ woolworths: 'https://www.woolworths.co.za/cat?Ntt=', mrp: 'https://www.mrp.com/en_za/search?q=', game: 'https://www.game.co.za/l/search/?t=' }[source] + encodeURIComponent(term));
 
 export function acceptMatch(p, m) {
   if (get('SELECT id FROM products WHERE source=? AND source_id=?', m.source, m.id)) return update('products', p.id, { link_status: 'rejected', match: null, link_error: 'That retailer product is already in the catalogue', checked_at: nowSql() });
@@ -292,9 +294,37 @@ export async function checkAvailable(product) {
   return fresh.inStock !== false;
 }
 
+/**
+ * The catalogue flywheel: customer searches that reach live retailer listings
+ * seed the local catalogue as a side effect. Listing data (title/price/image)
+ * costs no extra API calls — details hydrate later through the normal queue.
+ * mrp is skipped: its catalogue ids are department-scoped and live results
+ * don't carry the department, so those still import on demand at order time.
+ */
+const LIVE_PREFIX = { takealot: 'tal-', woolworths: 'ww-' };
+export function autoImportLive(source, list, cap = 12) {
+  const pre = LIVE_PREFIX[source];
+  if (!pre || !Array.isArray(list)) return;
+  let n = 0;
+  for (const p of list) {
+    if (n >= cap) break;
+    if (!p?.id?.startsWith(pre) || p.priceZAR == null) continue;
+    n++;
+    try {
+      upsertProduct(source, {
+        id: p.id.slice(pre.length), title: p.title, brand: null,
+        priceZAR: p.priceZAR, listPriceZAR: p.listPriceZAR ?? null,
+        rawImages: p.image ? [p.image] : [], url: p.url,
+        inStock: p.inStock !== false, rating: p.rating ?? null, reviews: p.reviews ?? null,
+      });
+    } catch { /* import is best-effort — never break a customer search over it */ }
+  }
+}
+
 /** Finds the catalogue product for a storefront item, importing it first if it's new. */
 export async function productForStorefront(publicId) {
-  const prefix = Object.entries({ takealot: 'tal-', woolworths: 'ww-', mrp: 'mrp-' }).find(([, p]) => String(publicId).startsWith(p));
+  publicId = decodeProductId(publicId);
+  const prefix = Object.entries({ takealot: 'tal-', woolworths: 'ww-', mrp: 'mrp-', game: 'game-' }).find(([, p]) => String(publicId).startsWith(p));
   if (!prefix) return null;
   const [source, p] = prefix;
   const raw = String(publicId).slice(p.length);

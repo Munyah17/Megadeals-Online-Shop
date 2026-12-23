@@ -179,6 +179,15 @@ export function adminRoutes(app, wrap) {
       if (b.status) setOrderStatus(findOrder(o.id), b.status, req.user);
       const contact = Object.fromEntries(['name', 'email', 'phone', 'address', 'city', 'note'].filter((k) => b[k] !== undefined).map((k) => [k, S(b[k], 500)]));
       if (Object.keys(contact).length) { update('orders', o.id, contact); addHistory(o.id, 'Order details edited', req.user); }
+      if (b.shipping !== undefined) {
+        const fee = Number(b.shipping);
+        if (!(fee >= 0 && fee <= 10000)) throw httpError(400, 'Delivery fee has to be a number from 0 to 10000.');
+        const cur = findOrder(o.id);
+        const total = Math.round((cur.subtotal - cur.discount + fee + cur.tax) * 100) / 100;
+        update('orders', o.id, { shipping: fee, total });
+        if (cur.payment_status === 'pending') run('UPDATE payments SET amount=? WHERE order_id=?', total, o.id);
+        addHistory(o.id, `Delivery fee set to $${fee.toFixed(2)} — new total $${total.toFixed(2)}`, req.user);
+      }
       if (S(b.comment)) addHistory(o.id, S(b.comment, 1000), req.user);
     });
     log(req, 'updated order', orderCode(o.id));

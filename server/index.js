@@ -1,6 +1,7 @@
 import express from 'express';
 import cors from 'cors';
 import { ADAPTERS, VENDOR_META } from './adapters/index.js';
+import { concealProduct, concealVendorMeta, encodeVendor, decodeVendor, decodeCategoryRef, imgUrl, imageUrlAllowed } from './conceal.js';
 import { getConfig, updateConfig } from './config.js';
 import { applyPricing } from './pricing.js';
 import { cached } from './cache.js';
@@ -8,7 +9,8 @@ import { demoProducts } from './demo.js';
 import { errorHandler, mountPortal, startPortal } from './admin/public.js';
 import { can } from './admin/auth.js';
 import { ownProducts, storeVendorMeta } from './admin/catalogue.js';
-import { overlayCatalogue } from './admin/scraper.js';
+import { DATA_DIR } from './admin/db.js';
+import { autoImportLive, overlayCatalogue } from './admin/scraper.js';
 import { track } from './admin/insights.js';
 
 const app = express();
@@ -24,7 +26,10 @@ const HEALTH_TTL = IS_DEV ? 15_000 : 120_000;
 
 app.get('/api/health', (_req, res) => res.json({ ok: true }));
 
-const publicConfig = () => ({ ...getConfig(), vendorMeta: { ...VENDOR_META, ...storeVendorMeta() } });
+// Browsers receive ONLY vendor display meta. Everything else in getConfig() —
+// exchange rate, markups, per-vendor margins, supplier API endpoints, vendor
+// toggles — is the sourcing business model and stays server-side.
+const publicConfig = () => ({ vendorMeta: concealVendorMeta({ ...VENDOR_META, ...storeVendorMeta() }) });
 app.get('/api/config', (_req, res) => res.json(publicConfig()));
 
 // Pricing is owned by the admin portal (scraper settings); only staff may change it.
@@ -51,12 +56,12 @@ function interleave(byVendor) {
 async function runVendorQueries(req, fnName, cachePrefix) {
   const config = getConfig();
   const requested = req.query.vendors
-    ? String(req.query.vendors).split(',').map((s) => s.trim())
+    ? String(req.query.vendors).split(',').map((x) => decodeVendor(x.trim()))
     : Object.keys(ADAPTERS);
   const active = requested.filter((id) => ADAPTERS[id] && config.vendors[id]?.enabled !== false);
 
   // category filter is vendor-scoped: "takealot:12" applies only to that vendor
-  const catFilter = String(req.query.category || '');
+  const catFilter = decodeCategoryRef(String(req.query.category || ''));
   const [catVendor, catId] = catFilter.includes(':') ? catFilter.split(':') : [null, catFilter || null];
 
   let cursors = {};
@@ -68,8 +73,8 @@ async function runVendorQueries(req, fnName, cachePrefix) {
   const settled = await Promise.allSettled(
     targets.map((id) => {
       const args = fnName === 'search'
-        ? [req.query.q, { after: cursors[id], limit: 24, category: catVendor === id ? catId : null }]
-        : [{ after: cursors[id], limit: 24, category: catVendor === id ? catId : null }];
+        ? [req.query.q, { after: cursors[id], limit: 120, category: catVendor === id ? catId : null }]
+        : [{ after: cursors[id], limit: 120, category: catVendor === id ? catId : null }];
       return cached(`${cachePrefix}:${id}:${catId || ''}:${cursors[id] || ''}:${req.query.q || ''}`, CACHE_TTL, () =>
         ADAPTERS[id][fnName](...args),
         IS_DEV ? 5_000 : 20_000 // negative cache so a 429 doesn't get re-hammered by parallel calls
@@ -85,6 +90,9 @@ async function runVendorQueries(req, fnName, cachePrefix) {
     const id = targets[i];
     if (outcome.status === 'fulfilled') {
       const { products: list, next, total } = outcome.value;
+      if (fnName === 'search' && req.query.q) {
+        try { autoImportLive(id, list); } catch { /* never let seeding break a search */ }
+      }
       byVendor[id] = list.map((p) => applyPricing(p, id, config));
       if (next) nextCursors[id] = next;
       vendorStatus[id] = { ok: true, count: list.length, total, demo: false };
@@ -135,22 +143,34 @@ function withStorefrontExtras(req, products, q) {
   return out;
 }
 
-// GET /api/search?q=tv&vendors=takealot,mrp&after=<opaque per-vendor cursor>
+// GET /api/search?q=tv&after=<cursor>
+// Catalogue-first: when the local catalogue covers a query well, customers are
+// served entirely from our own database — no retailer API exposure, instant,
+// complete. Live listings only supplement sparse coverage, and those very
+// listings feed the catalogue (autoImportLive) so coverage keeps growing.
 app.get('/api/search', async (req, res) => {
   const q = String(req.query.q || '').trim();
   if (!q) return res.status(400).json({ error: 'Missing query param "q"' });
+  const offset = /^\d+$/.test(String(req.query.after || '')) ? Number(req.query.after) : 0;
+  const local = ownProducts({ q, limit: 24, offset });
+  if (!req.query.after) track({ type: 'search', path: q.toLowerCase(), title: q, value: local.total, visitor: String(req.query.visitor || '').slice(0, 64) || null, variant: ['personalised', 'holdout'].includes(req.query.variant) ? req.query.variant : null });
+  if (local.total >= 12 || offset) {
+    return res.json({ query: q, products: local.products.map(concealProduct), next: local.next });
+  }
+  // Sparse local coverage — supplement with live listings, deduplicated.
   const { products, vendorStatus, next } = await runVendorQueries(req, 'search', 's');
-  const out = withStorefrontExtras(req, products, q);
-  if (!req.query.after) track({ type: 'search', path: q.toLowerCase(), title: q, value: out.length, visitor: String(req.query.visitor || '').slice(0, 64) || null, variant: ['personalised', 'holdout'].includes(req.query.variant) ? req.query.variant : null });
-  res.json({ query: q, products: out, vendors: vendorStatus, next });
+  const merged = overlayCatalogue(products);
+  const dupes = new Set(merged.map((p) => p.catalogueId).filter(Boolean));
+  const prepend = local.products.filter((p) => !dupes.has(p.catalogueId));
+  res.json({ query: q, products: [...prepend, ...merged].map(concealProduct), next });
 });
 
 // GET /api/browse?vendors=&category=takealot:12&after=&sort=price
 app.get('/api/browse', async (req, res) => {
   const { products, vendorStatus, next } = await runVendorQueries(req, 'browse', 'b');
   const out = withStorefrontExtras(req, products, '');
-  if (!req.query.after && req.query.category) track({ type: 'category', path: String(req.query.category), title: String(req.query.categoryName || req.query.category).slice(0, 200), visitor: String(req.query.visitor || '').slice(0, 64) || null, variant: ['personalised', 'holdout'].includes(req.query.variant) ? req.query.variant : null });
-  res.json({ products: out, vendors: vendorStatus, next });
+  if (!req.query.after && req.query.category && req.query.track === '1') track({ type: 'category', path: String(req.query.category), title: String(req.query.categoryName || req.query.category).slice(0, 200), visitor: String(req.query.visitor || '').slice(0, 64) || null, variant: ['personalised', 'holdout'].includes(req.query.variant) ? req.query.variant : null });
+  res.json({ products: out.map(concealProduct), next });
 });
 
 // GET /api/categories — per-vendor department/category lists
@@ -162,32 +182,74 @@ app.get('/api/categories', async (_req, res) => {
   );
   const out = {};
   settled.forEach((s, i) => {
-    out[ids[i]] = {
+    out[encodeVendor(ids[i])] = {
       ok: s.status === 'fulfilled',
       categories: s.status === 'fulfilled' ? s.value : [],
-      error: s.status === 'rejected' ? s.reason?.message : null,
     };
   });
   res.json(out);
 });
 
-app.get('/api/vendors/status', async (_req, res) => {
-  const config = getConfig();
-  const checks = await Promise.allSettled(
-    Object.keys(ADAPTERS).map((id) =>
-      cached(`health:${id}`, HEALTH_TTL, () => ADAPTERS[id].search('tv', { limit: 1 }))
-    )
-  );
-  const status = {};
-  Object.keys(ADAPTERS).forEach((id, i) => {
-    const c = checks[i];
-    status[id] = {
-      enabled: config.vendors[id]?.enabled !== false,
-      ok: c.status === 'fulfilled',
-      error: c.status === 'rejected' ? c.reason?.message : null,
-    };
-  });
-  res.json(status);
+// Product images are streamed through here so browsers never connect to
+// supplier CDNs — the network tab would otherwise confess the sourcing model.
+// Every fetched image is cached to disk permanently, so upstream is hit once
+// per image, ever. Game media is bot-guarded: when a plain fetch comes back as
+// HTML, the warm browser session downloads it instead.
+import { createHash } from 'node:crypto';
+import { mkdirSync, existsSync as exSync, readFileSync, writeFileSync } from 'node:fs';
+const IMG_CACHE = join(DATA_DIR, 'imgcache');
+const imgInflight = new Map();
+
+async function fetchUpstreamImage(url) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 8000);
+  try {
+    const upstream = await fetch(url, { signal: ctrl.signal, headers: { Accept: 'image/*' } });
+    if (!upstream.ok) return null;
+    const type = upstream.headers.get('content-type') || '';
+    if (!type.startsWith('image/')) return null;
+    const buf = Buffer.from(await upstream.arrayBuffer());
+    if (!buf.length || buf.length > 3 * 1024 * 1024) return null;
+    return { buf, type };
+  } catch { return null; } finally { clearTimeout(timer); }
+}
+
+async function loadImage(url) {
+  const plain = await fetchUpstreamImage(url);
+  if (plain) return plain;
+  if (!url.includes('game.co.za')) return null;
+  try {
+    const { fetchGameImage } = await import('./admin/game-browser.js');
+    const got = await fetchGameImage(url);
+    if (!got?.data) return null;
+    return { buf: Buffer.from(got.data, 'base64'), type: got.type };
+  } catch { return null; }
+}
+
+app.get('/api/img/:key', async (req, res) => {
+  const url = imgUrl(req.params.key);
+  if (!/^https:\/\//.test(url) || !imageUrlAllowed(url)) return res.status(404).end();
+  const hash = createHash('sha1').update(url).digest('hex');
+  const cachedPath = join(IMG_CACHE, hash);
+  const metaPath = cachedPath + '.type';
+  if (exSync(cachedPath) && exSync(metaPath)) {
+    res.set('Content-Type', readFileSync(metaPath, 'utf8'));
+    res.set('Cache-Control', 'public, max-age=604800');
+    return res.send(readFileSync(cachedPath));
+  }
+  if (!imgInflight.has(url)) {
+    imgInflight.set(url, loadImage(url).finally(() => imgInflight.delete(url)));
+  }
+  const got = await imgInflight.get(url);
+  if (!got) return res.status(404).end();
+  try {
+    mkdirSync(IMG_CACHE, { recursive: true });
+    writeFileSync(cachedPath, got.buf);
+    writeFileSync(metaPath, got.type);
+  } catch { /* cache is best-effort */ }
+  res.set('Content-Type', got.type);
+  res.set('Cache-Control', 'public, max-age=604800');
+  res.send(got.buf);
 });
 
 // Production: serve the built storefront and admin portal from the same server.

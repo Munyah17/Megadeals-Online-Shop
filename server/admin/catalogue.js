@@ -147,7 +147,10 @@ const toCard = (p) => {
     currency: 'USD', image: parse(p.images, [])[0] ?? null, url: null, inStock: !!p.in_stock, stockLabel: null, rating: p.rating, reviews: p.reviews,
   };
 };
-const OWN = "p.source_id IS NULL AND p.status='published' AND s.status='approved'";
+// Catalogue-first: every published product is storefront-visible — scraped
+// imports AND vendor items alike. Duplicates against live retailer listings
+// are handled at merge time in the search pipeline, not by hiding the catalogue.
+const OWN = `p.status='published' AND s.status='approved'`;
 
 export function ownProducts({ q = '', storeIds = null, offset = 0, limit = 12 } = {}) {
   const words = String(q).toLowerCase().split(/\s+/).filter(Boolean).slice(0, 8);

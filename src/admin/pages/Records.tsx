@@ -30,7 +30,7 @@ export default function Records({ type, title, crumb, fields, columns, statusOpt
   const toast = useToast();
   const list = useList(`/api/admin/records/${type}`, { per: 20 });
   const [edit, setEdit] = useState<Record<string, never> | null | false>(false);
-  const [remove, setRemove] = useState<Record<string, never> | null>(null);
+  const [remove, setRemove] = useState<Record<string, unknown> | null>(null);
   const [parents, setParents] = useState<{ id: number; title: string }[]>([]);
   useEffect(() => {
     if (parentable) api<{ rows: { id: number; title: string }[] }>(`/api/admin/records/${type}?per=200`).then((r) => setParents(r.rows)).catch(() => {});

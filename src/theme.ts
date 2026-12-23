@@ -27,9 +27,9 @@ export function pageContentWidth(width: number): number {
 }
 
 export const VENDOR_FALLBACK_META: Record<string, { name: string; color: string }> = {
-  takealot: { name: 'Global Space', color: '#0B79BF' },
-  woolworths: { name: 'Global Space', color: '#1a1a1a' },
-  mrp: { name: 'Global Space', color: '#E31837' },
+  g1: { name: 'Global Space Web', color: '#0B79BF' },
+  g2: { name: 'Global Space Web', color: '#1a1a1a' },
+  g3: { name: 'Global Space Web', color: '#E31837' },
 };
 
 const ICON_RULES: [RegExp, string][] = [

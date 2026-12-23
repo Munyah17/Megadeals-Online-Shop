@@ -40,7 +40,6 @@ function CategoryNav({ cats, active, onSelect }: Props) {
   return (
     <View style={s.bar}>
       <ProductCarousel>
-        {/* column-wrap: fills top row first, then a second row — never more than 2 */}
         <View style={[s.rows, { paddingLeft: horizontalMargin }]}>
           <Pressable onPress={() => onSelect(null)} style={[s.item, !active && s.itemActive]}>
             <Icon name="grid" size={14} color={colors.text} />
@@ -64,9 +63,8 @@ function CategoryNav({ cats, active, onSelect }: Props) {
 export default memo(CategoryNav);
 
 const s = StyleSheet.create({
-  bar: { backgroundColor: '#fff', borderBottomWidth: 1, borderBottomColor: colors.border, height: 78, flexShrink: 0, paddingRight: 4 },
-  // column direction + fixed height = items wrap into a new column every 2 rows
-  rows: { flexDirection: 'column', flexWrap: 'wrap', alignContent: 'flex-start', height: 78, paddingVertical: 6, gap: 4, rowGap: 6 },
+  bar: { backgroundColor: '#fff', borderBottomWidth: 1, borderBottomColor: colors.border, height: 46, flexShrink: 0, paddingRight: 4 },
+  rows: { flexDirection: 'row', alignItems: 'center', height: 46, gap: 4 },
   item: {
     flexDirection: 'row',
     alignItems: 'center',

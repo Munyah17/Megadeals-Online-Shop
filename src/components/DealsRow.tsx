@@ -14,7 +14,7 @@ interface Props {
 
 function DealsRow({ products, vendorMeta, onViewAll }: Props) {
   const deals = products
-    .filter((p) => (p.discountPercent ?? 0) > 0 || (p.listPriceZAR ?? 0) > (p.priceZAR ?? Infinity))
+    .filter((p) => (p.discountPercent ?? 0) > 0 || (p.listPriceUSD ?? 0) > (p.priceUSD ?? Infinity))
     .sort((a, b) => (b.discountPercent ?? 0) - (a.discountPercent ?? 0))
     .slice(0, 14);
   if (!deals.length) return null;

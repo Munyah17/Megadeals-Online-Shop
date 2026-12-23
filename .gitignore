@@ -13,3 +13,4 @@ server/config.store.json
 /probe-*.mjs
 /shot-*.mjs
 /*.png
+/probe-data/

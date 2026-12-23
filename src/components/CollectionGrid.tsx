@@ -1,11 +1,10 @@
 import { memo } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { colors, pageContentWidth } from '../theme';
 import { COLLECTION_IMAGES } from './collection-images';
 
 const GRID_GAP = 10;
 const CARD_PADDING = 14;
-const MIN_CARD_WIDTH = 230;
 
 interface CollectionTileSpec {
   label: string;
@@ -137,19 +136,7 @@ function CollectionGrid({ onPick }: { onPick: (query: string) => void }) {
   const { width } = useWindowDimensions();
   const contentWidth = pageContentWidth(width);
 
-  if (width < 600) {
-    return (
-      <View style={s.wrap}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.mobileRow}>
-          {COLLECTION_GROUPS.map((group) => (
-            <CollectionCard key={group.title} group={group} width={MIN_CARD_WIDTH + 6} onPick={onPick} />
-          ))}
-        </ScrollView>
-      </View>
-    );
-  }
-
-  const columns = Math.max(2, Math.min(5, Math.floor((contentWidth + GRID_GAP) / (MIN_CARD_WIDTH + GRID_GAP))));
+  const columns = width < 768 ? 2 : 4;
   const cardWidth = (contentWidth - GRID_GAP * (columns - 1)) / columns;
 
   return (
@@ -171,11 +158,6 @@ const s = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: GRID_GAP,
-  },
-  mobileRow: {
-    flexDirection: 'row',
-    gap: GRID_GAP,
-    paddingRight: 2,
   },
   card: {
     backgroundColor: colors.card,

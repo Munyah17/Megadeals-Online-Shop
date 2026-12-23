@@ -18,6 +18,7 @@ import PromoTiles from './components/PromoTiles';
 import CollectionRow, { type Collection } from './components/CollectionRow';
 import CollectionGrid from './components/CollectionGrid';
 import ProductCard from './components/ProductCard';
+import ProductCarousel from './components/ProductCarousel';
 import NewsletterBand from './components/NewsletterBand';
 import Footer from './components/Footer';
 import { CartProvider } from './state/cart';
@@ -26,6 +27,7 @@ import {
   getCategories,
   getConfig,
   searchProducts,
+  trackEvent,
 } from './api/client';
 import { colors, pageContentWidth, pageMargin } from './theme';
 import type {
@@ -77,8 +79,21 @@ function Marketplace() {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const modeRef = useRef<'browse' | 'search'>('browse');
+  const trackedViewRef = useRef('');
 
   const isHome = !committed && !activeCategory;
+
+  useEffect(() => {
+    const view = committed
+      ? { path: '/search', title: `Search: ${committed}` }
+      : activeCategory
+        ? { path: '/category', title: `Category: ${activeCategory.name}` }
+        : { path: '/', title: 'Home' };
+    const key = `${view.path}\n${view.title}`;
+    if (trackedViewRef.current === key) return;
+    trackedViewRef.current = key;
+    trackEvent({ type: 'view', ...view });
+  }, [committed, activeCategory]);
 
   useEffect(() => {
     getConfig().then((c) => { setConfig(c); setVendorMeta(c.vendorMeta); }).catch(() => {});
@@ -96,7 +111,7 @@ function Marketplace() {
       try {
         const catParam = category ? `${category.vendor}:${category.id}` : null;
         const data = browse
-          ? await browseProducts({ vendors: selected, after: cursor, category: catParam })
+          ? await browseProducts({ vendors: selected, after: cursor, category: catParam, categoryName: category?.name, track: !!category })
           : await searchProducts(q, { vendors: selected, after: cursor, category: catParam });
         setProducts((p) => (append ? [...p, ...data.products] : data.products));
         setVendorStatus(data.vendors);
@@ -195,6 +210,11 @@ function Marketplace() {
         <View style={s.gridHead}>
           <Text style={s.gridTitle}>Explore all products</Text>
         </View>
+        <ProductCarousel>
+          {products.slice(0, 24).map((p) => (
+            <ProductCard key={p.id} item={p} vendorMeta={vendorMeta} width={185} />
+          ))}
+        </ProductCarousel>
       </View>
     ),
     [goHome, promoPick, categories, selectCategory, products, vendorMeta, collections, vendorStatus, selected, toggleVendor]
@@ -207,7 +227,7 @@ function Marketplace() {
           {committed
             ? `Results for "${committed}"`
             : activeCategory
-              ? `Browsing: ${vendorMeta?.[activeCategory.vendor]?.name || activeCategory.vendor} · ${activeCategory.name}`
+              ? `Browsing: ${vendorMeta?.[activeCategory.vendor]?.name || 'Global Space Web'} · ${activeCategory.name}`
               : 'All products'}
         </Text>
       </View>
@@ -231,9 +251,10 @@ function Marketplace() {
         <View style={s.center}><Text style={s.errText}>API error: {error}</Text></View>
       ) : (
         <FlatList
-          data={products}
+          data={isHome ? [] : products}
           keyExtractor={keyExtractor}
           numColumns={columns}
+          showsVerticalScrollIndicator={false}
           columnWrapperStyle={columns > 1 ? { gap: 12 } : undefined}
           contentContainerStyle={[s.list, { paddingHorizontal: horizontalMargin }]}
           ListHeaderComponent={
@@ -242,10 +263,12 @@ function Marketplace() {
             </View>
           }
           ListEmptyComponent={
-            <View style={s.center}>
-              <Text style={s.emptyTitle}>{committed ? 'No products found' : 'Nothing to show yet'}</Text>
-              <Text style={s.emptySub}>{committed ? 'Try different keywords or vendors.' : 'Pick a department or search above.'}</Text>
-            </View>
+            isHome ? null : (
+              <View style={s.center}>
+                <Text style={s.emptyTitle}>{committed ? 'No products found' : 'Nothing to show yet'}</Text>
+                <Text style={s.emptySub}>{committed ? 'Try different keywords or vendors.' : 'Pick a department or search above.'}</Text>
+              </View>
+            )
           }
           renderItem={({ item }) => (
             <View style={s.cell}>

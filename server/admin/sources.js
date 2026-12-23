@@ -1,4 +1,5 @@
 import { fetchJson, fetchJsonResilient, fetchText } from '../adapters/base.js';
+import { gameApi } from './game-browser.js';
 import { getConfig } from '../config.js';
 import { httpError } from './db.js';
 
@@ -10,13 +11,13 @@ import { httpError } from './db.js';
  *   refresh(ids)        -> Map(id -> product)                  batch lookup, missing = no longer sold
  */
 export const SOURCE_NAMES = { takealot: 'Takealot', game: 'Game', woolworths: 'Woolworths', mrp: 'Mr Price' };
-const HOSTS = [[/(^|\.)takealot\.com$/, 'takealot'], [/(^|\.)woolworths\.co\.za$/, 'woolworths'], [/(^|\.)(mrp|mrphome|mrpsport)\.com$/, 'mrp']];
+const HOSTS = [[/(^|\.)takealot\.com$/, 'takealot'], [/(^|\.)woolworths\.co\.za$/, 'woolworths'], [/(^|\.)(mrp|mrphome|mrpsport)\.com$/, 'mrp'], [/(^|\.)game\.co\.za$/, 'game']];
 
 export async function parseLink(raw) {
   let url;
   try { url = new URL(raw.trim()); } catch { throw httpError(400, `"${raw.slice(0, 80)}" isn't a full link. Start it with https://`); }
   const source = HOSTS.find(([re]) => re.test(url.hostname))?.[1];
-  if (!source) throw httpError(400, `${url.hostname} isn't supported. Use Takealot, Woolworths or Mr Price links.`);
+  if (!source) throw httpError(400, `${url.hostname} isn't supported. Use Takealot, Game, Woolworths or Mr Price links.`);
   return { source, url: url.href, ...(await SOURCES[source].parse(url)) };
 }
 
@@ -235,7 +236,104 @@ const mrp = {
   },
 };
 
-export const SOURCES = { takealot, woolworths, mrp };
+
+// ---- Game ------------------------------------------------------------------
+// game.co.za is a SAP Commerce (OCC) storefront behind PerimeterX. All API
+// calls go through game-browser.js: a persistent, human-paced headed browser
+// whose in-page fetch() carries valid PX telemetry.
+
+const GAME_ORIGIN = 'https://www.game.co.za';
+
+/** Media URLs arrive either root-relative or on a beta CDN host; both serve from the main origin. */
+const gameImage = (u) => {
+  if (!u) return null;
+  try {
+    const url = new URL(u, GAME_ORIGIN);
+    return GAME_ORIGIN + url.pathname + url.search;
+  } catch { return null; }
+};
+
+const unslug = (s) => s && String(s).replace(/-/g, ' ').replace(/\s+/g, ' ').trim();
+
+function gameNormalize(p) {
+  if (!p?.code || !p?.name) return null;
+  const price = Number(p.price?.value) || null;
+  const images = (p.images ?? [])
+    .map((i) => gameImage(i?.url))
+    .filter(Boolean)
+    // Default-*-WF-null is Game's own "no image" placeholder — treat as no image at all
+    .filter((u) => !u.includes('/medias/Default-'));
+  // zoom/product shots before thumbnails, drop duplicates
+  const rank = (u) => (u.includes('zoom') ? 0 : u.includes('Product') ? 1 : u.includes('Thumbnail') ? 2 : 1);
+  const rawImages = uniq(images).sort((a, b) => rank(a) - rank(b));
+  const attrs = {};
+  for (const c of p.classifications ?? []) {
+    for (const f of c?.features ?? []) {
+      if (f?.name && f?.value && !attrs[f.name]) attrs[f.name] = String(f.value).replace(/\s+/g, ' ').trim();
+    }
+  }
+  const stock = p.stock ?? {};
+  return {
+    id: String(p.code), title: p.name, brand: p.brand || null, priceZAR: price,
+    listPriceZAR: null, rawImages,
+    url: p.url ? GAME_ORIGIN + p.url : `${GAME_ORIGIN}/p/${p.code}`,
+    inStock: stock.stockLevelStatus ? stock.stockLevelStatus === 'inStock' : (stock.stockLevel ?? 0) > 0 || p.purchasable === true,
+    description: cleanHtml(p.description) || null,
+    categories: uniq([unslug(p.categoryL1), unslug(p.categoryL2), unslug(p.categoryL3)]),
+    attributes: Object.keys(attrs).length ? attrs : undefined,
+    rating: p.averageRating ?? null, reviews: p.numberOfReviews ?? null,
+    complete: true,
+  };
+}
+
+const game = {
+  parse(url) {
+    const product = url.pathname.match(/\/p\/(\d{6,})/)?.[1];
+    if (product) return { kind: 'product', ref: product };
+    const cat = url.pathname.match(/\/l\/c\/([\w-]+)/)?.[1];
+    if (cat) return { kind: 'list', ref: `cat:${cat}` };
+    if (/\/l\/search/.test(url.pathname) || url.searchParams.has('q') || url.searchParams.has('t')) {
+      const raw = url.searchParams.get('t') || url.searchParams.get('q') || '';
+      // q arrives as "hdmi cable:relevance:facet:value" — the free text leads
+      const text = decodeURIComponent(raw).split(':')[0].trim();
+      if (!text) throw httpError(400, 'That Game search link has no search words in it.');
+      return { kind: 'list', ref: `search:${text}` };
+    }
+    throw httpError(400, "That Game link isn't usable. Copy a product page link, a search results link (/l/search?...) or a category link ending in /l/c/....");
+  },
+  async list(ref, cursor) {
+    const page = Number(cursor) || 0;
+    const [kind, value] = [ref.slice(0, ref.indexOf(':')), ref.slice(ref.indexOf(':') + 1)];
+    const data = kind === 'cat' ? await gameApi.category(value, page) : await gameApi.search(value, page);
+    if (!Array.isArray(data?.products)) throw new Error('Game sent an unexpected reply');
+    const products = data.products.map(gameNormalize).filter(Boolean);
+    const pg = data.pagination ?? {};
+    const more = pg.totalPages != null ? page + 1 < pg.totalPages : products.length > 0;
+    return { products, total: pg.totalResults ?? null, next: products.length && more ? String(page + 1) : null };
+  },
+  async product(id) {
+    let d;
+    try { d = await gameApi.product(id); } catch (e) { if (gone(e)) return null; throw e; }
+    if (!d?.code) return null;
+    const out = gameNormalize(d);
+    if (!out) return null;
+    // zoom images on the PDP are the highest resolution available
+    const zoom = uniq((d.zoomImages ?? []).map((i) => gameImage(i?.url)).filter(Boolean));
+    if (zoom.length) out.rawImages = uniq([...zoom, ...out.rawImages]);
+    if (d.ean) out.sku = String(d.ean);
+    return out;
+  },
+  async refresh(ids) {
+    const out = new Map();
+    for (const id of ids) {
+      const p = await this.product(id).catch((e) => { if (gone(e)) return null; throw e; });
+      if (p) out.set(String(id), p);
+    }
+    return out;
+  },
+};
+
+export const SOURCES = { takealot, woolworths, mrp, game };
 export const adapterId = (source, id) => ({ takealot: 'tal', woolworths: 'ww', mrp: 'mrp', game: 'game' })[source] + '-' + (source === 'mrp' ? id.split(':')[1] : id);
 
 export function imagesFor(p, settings) {

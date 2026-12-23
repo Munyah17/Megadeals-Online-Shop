@@ -29,8 +29,10 @@ input, select, textarea { font-family: inherit; font-size: 13.5px; }
 
 /* ---------- layout ---------- */
 .shell { display: flex; height: 100vh; overflow: hidden; }
-.sidebar { width: 232px; background: var(--navy); color: #cbd5e1; display: flex; flex-direction: column; flex-shrink: 0; transition: margin-left .2s; }
+.sidebar { width: 232px; background: var(--navy); color: #cbd5e1; display: flex; flex-direction: column; flex-shrink: 0; transition: margin-left .2s, transform .2s ease; }
 .sidebar.hidden { margin-left: -232px; }
+.side-close { display: none; position: absolute; top: 9px; right: 9px; z-index: 2; width: 32px; height: 32px; align-items: center; justify-content: center; border: none; border-radius: 7px; background: rgba(255,255,255,.08); color: #fff; cursor: pointer; }
+.side-close:hover { background: rgba(255,255,255,.16); }
 .side-scroll { flex: 1; overflow-y: auto; padding: 8px 0 20px; }
 .side-scroll::-webkit-scrollbar { width: 6px; }
 .side-scroll::-webkit-scrollbar-thumb { background: #334155; }
@@ -176,5 +178,9 @@ input, select, textarea { font-family: inherit; font-size: 13.5px; }
   .stat-grid { grid-template-columns: repeat(2, 1fr); }
   .row2, .row3 { grid-template-columns: 1fr; }
   .content { padding: 14px 12px 50px; }
-  .sidebar { position: fixed; z-index: 50; height: 100%; }
+  .sidebar { position: fixed; left: 0; top: 0; bottom: 0; z-index: 80; height: 100%; margin-left: 0; transform: translateX(0); box-shadow: 18px 0 45px rgba(15,23,42,.28); }
+  .sidebar.hidden { margin-left: 0; transform: translateX(-100%); box-shadow: none; }
+  .side-scroll { padding-top: 44px; }
+  .side-close { display: flex; }
+  .side-backdrop { position: fixed; inset: 0; z-index: 70; background: rgba(15,23,42,.46); }
 }

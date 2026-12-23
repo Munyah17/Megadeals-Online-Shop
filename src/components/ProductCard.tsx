@@ -16,7 +16,7 @@ interface Props {
 function ProductCard({ item, vendorMeta, width }: Props) {
   const { add } = useCart();
   const [added, setAdded] = useState(false);
-  const meta = vendorMeta?.[item.vendor] || VENDOR_FALLBACK_META[item.vendor] || { name: item.vendor, color: colors.muted };
+  const meta = vendorMeta?.[item.vendor] || VENDOR_FALLBACK_META[item.vendor] || { name: 'Global Space Web', color: colors.muted };
 
   const open = useCallback(() => {
     if (item.url) Linking.openURL(item.url);
@@ -34,7 +34,7 @@ function ProductCard({ item, vendorMeta, width }: Props) {
   const listPrice = fmt(item.listPriceUSD);
   const pct =
     item.discountPercent ??
-    (item.listPriceZAR && item.priceZAR ? Math.round((1 - item.priceZAR / item.listPriceZAR) * 100) : null);
+    (item.listPriceUSD && item.priceUSD ? Math.round((1 - item.priceUSD / item.listPriceUSD) * 100) : null);
 
   return (
     <View style={[s.card, width ? { width } : null]}>
@@ -69,7 +69,6 @@ function ProductCard({ item, vendorMeta, width }: Props) {
         <View style={s.priceRow}>
           <Text style={s.price}>{price}</Text>
           {listPrice ? <Text style={s.was}>{listPrice}</Text> : null}
-          {item.markupPercent ? <Text style={s.markup}>+{item.markupPercent}%</Text> : null}
         </View>
       </View>
 

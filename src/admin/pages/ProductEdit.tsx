@@ -29,7 +29,7 @@ function catOptions(cats: Lookups['categories']) {
 export default function ProductEdit({ id }: { id: number | null }) {
   const toast = useToast();
   const { go } = useRouter();
-  const [p, setP] = useState<Record<string, never> | null>(null);
+  const [p, setP] = useState<Record<string, unknown> | null>(null);
   const [lookups, setLookups] = useState<Lookups | null>(null);
   const [busy, setBusy] = useState(false);
   const [newImg, setNewImg] = useState('');

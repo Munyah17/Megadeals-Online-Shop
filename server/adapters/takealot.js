@@ -6,23 +6,30 @@ const SECTIONS = 'products,filters,facets,sort_options,breadcrumbs,context';
 
 export default {
   id: 'takealot',
-  name: 'Global Space',
+  name: 'Global Space Web',
   color: '#0B79BF',
 
   async search(query, { after, limit = 24, category } = {}) {
     try {
-      const params = new URLSearchParams({ qsearch: query || '' });
+      const params = new URLSearchParams({ search: query || '' });
       if (after) params.set('after', after);
       if (category) params.set('filter', `Type:${category}`);
-      const data = await fetchJsonResilient(`${api()}/searches/${SECTIONS}?${params}`);
-      const section = data?.sections?.products;
-      const results = section?.results ?? [];
-      const products = results.slice(0, limit).map(normalize).filter(Boolean);
-      return {
-        products,
-        next: section?.paging?.next_is_after || null,
-        total: section?.paging?.total_num_found ?? null,
-      };
+      // Takealot ignores page-size hints and returns ~30 per call — follow its
+      // cursor chain until we satisfy the requested limit (bounded: latency).
+      const results = [];
+      let next = null, total = null, pages = 0;
+      do {
+        const data = await fetchJsonResilient(`${api()}/searches/${SECTIONS}?${params}`);
+        const section = data?.sections?.products;
+        results.push(...(section?.results ?? []));
+        next = section?.paging?.next_is_after || null;
+        total = section?.paging?.total_num_found ?? total;
+        if (next) params.set('after', next);
+      } while (next && results.length < limit && ++pages < 7);
+      // No slice: the cursor points past everything fetched, so slicing here would
+      // drop the overflow products from pagination entirely. Limit is a minimum.
+      const products = results.map(normalize).filter(Boolean);
+      return { products, next, total };
     } catch (e) {
       throw toVendorError(e);
     }

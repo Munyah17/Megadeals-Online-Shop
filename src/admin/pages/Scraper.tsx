@@ -126,7 +126,7 @@ function LinksTab({ data, reload }: { data: Overview; reload: () => void }) {
         <CardHead title="Add scrape links" sub="One URL per line, straight from your browser" />
         <div className="card-b">
           <div className="alertbox info"><Icon name="info" size={16} /><span>Any Takealot, Woolworths or Mr Price link works — a search, a category, a brand page, or a single product. The engine detects the retailer itself and imports in batches until the link is exhausted.</span></div>
-          <Field label="Links"><Ta rows={7} value={links} onChange={(e) => setLinks(e.target.value)} placeholder={'https://www.takealot.com/all?_sb=1&_r=1&_si=…\nhttps://www.woolworths.co.za/cat/Food/_/N-…\nhttps://www.takealot.com/some-product/PLID12345'} /></Field>
+          <Field label="Links"><Ta rows={7} value={links} onChange={(e) => setLinks(e.target.value)} placeholder={'https://www.takealot.com/all?_sb=1&_r=1&_si=…\nhttps://www.game.co.za/l/search/?t=hdmi cable\nhttps://www.woolworths.co.za/cat/Food/_/N-…\nhttps://www.takealot.com/some-product/PLID12345'} /></Field>
           <div className="row2">
             <Field label="Stop after (optional)" hint="Max products per link. Empty = the whole listing."><In type="number" value={max} onChange={(e) => setMax(e.target.value)} placeholder="e.g. 50" /></Field>
             <Field label="File under category">
@@ -305,8 +305,8 @@ function SettingsTab({ data, reload }: { data: Overview; reload: () => void }) {
               </Field>
             </div>
             <div className="row3">
-              {(['takealot', 'woolworths', 'mrp'] as const).map((vd) => (
-                <Field key={vd} label={<span style={{ textTransform: 'capitalize' }}>{{ takealot: 'Takealot', woolworths: 'Woolworths', mrp: 'Mr Price' }[vd]} markup %</span>}>
+              {(['takealot', 'woolworths', 'mrp', 'game'] as const).map((vd) => (
+                <Field key={vd} label={<span style={{ textTransform: 'capitalize' }}>{{ takealot: 'Takealot', woolworths: 'Woolworths', mrp: 'Mr Price', game: 'Game' }[vd]} markup %</span>}>
                   <In type="number" step="any" placeholder={`${s.markupPercent} (default)`} value={s.vendorMarkups?.[vd] ?? ''} onChange={(e) => set('vendorMarkups', { ...s.vendorMarkups, [vd]: e.target.value === '' ? null : +e.target.value })} />
                 </Field>
               ))}
@@ -360,9 +360,9 @@ function SettingsTab({ data, reload }: { data: Overview; reload: () => void }) {
         <Card>
           <CardHead title="Retailers" />
           <div className="card-b">
-            {(['takealot', 'woolworths', 'mrp'] as const).map((vd) => (
+            {(['takealot', 'woolworths', 'mrp', 'game'] as const).map((vd) => (
               <label key={vd} className="chk"><input type="checkbox" checked={s.vendors?.[vd]?.enabled !== false} onChange={(e) => set('vendors', { ...s.vendors, [vd]: { enabled: e.target.checked } })} />
-                <span><span className="vendor-color" style={{ background: VENDOR_COLORS[vd], marginRight: 2 }} /> <b>{{ takealot: 'Takealot', woolworths: 'Woolworths', mrp: 'Mr Price' }[vd]}</b></span></label>
+                <span><span className="vendor-color" style={{ background: VENDOR_COLORS[vd], marginRight: 2 }} /> <b>{{ takealot: 'Takealot', woolworths: 'Woolworths', mrp: 'Mr Price', game: 'Game' }[vd]}</b></span></label>
             ))}
             <Field label="Takealot API version" hint="Only change this if Takealot retires the current one."><In value={s.takealotApi} onChange={(e) => set('takealotApi', e.target.value)} /></Field>
             <label className="chk"><input type="checkbox" checked={!!s.demoFallback} onChange={(e) => set('demoFallback', e.target.checked)} />
