@@ -144,6 +144,25 @@ export const ICONS: Record<string, IconEl[]> = {
   ],
   chevronLeft: [['path', { d: 'm15 18-6-6 6-6' }]],
   chevronRight: [['path', { d: 'm9 18 6-6-6-6' }]],
+  bell: [
+    ['path', { d: 'M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9' }],
+    ['path', { d: 'M13.73 21a2 2 0 0 1-3.46 0' }],
+  ],
+  megaphone: [
+    ['path', { d: 'm3 11 18-5v12L3 15v-4z' }],
+    ['path', { d: 'M11.6 16.8a3 3 0 1 1-5.8-1.6' }],
+  ],
+  info: [
+    ['circle', { cx: 12, cy: 12, r: 10 }],
+    ['path', { d: 'M12 16v-4' }],
+    ['path', { d: 'M12 8h.01' }],
+  ],
+  alertTriangle: [
+    ['path', { d: 'm21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3' }],
+    ['path', { d: 'M12 9v4' }],
+    ['path', { d: 'M12 17h.01' }],
+  ],
+  x: [['path', { d: 'M18 6 6 18M6 6l12 12' }]],
 };
 
 export type IconName = keyof typeof ICONS;

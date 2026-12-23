@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-na
 import { colors, pageMargin } from '../theme';
 import { useCart } from '../state/cart';
 import SearchBar from './SearchBar';
+import TopBar from './TopBar';
 import Icon from './Icon';
 
 interface Props {
@@ -26,6 +27,7 @@ function Header({ query, onQueryChange, onSubmit, onLogoPress }: Props) {
 
   return (
     <View>
+      <TopBar />
       {/* main navy header — logo at the page margin, search dead-centre, icons right */}
       <View style={[s.bar, { paddingHorizontal: margin }]}>
         <Pressable onPress={onLogoPress}>
