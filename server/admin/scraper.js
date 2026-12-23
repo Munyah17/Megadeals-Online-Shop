@@ -2,6 +2,7 @@ import { all, count, get, getSetting, insert, parse, PLATFORM_STORE, run, setSet
 import { getConfig } from '../config.js';
 import { autoPrice } from './prices.js';
 import { adapterId, imagesFor, matchScore, SOURCE_NAMES, SOURCES } from './sources.js';
+import { allowGameLaunch } from './game-browser.js';
 import { decodeProductId } from '../conceal.js';
 
 /**
@@ -222,6 +223,7 @@ const work = {
 /** Works through imports, matches, missing details and price refreshes until time runs out. */
 export async function runBatch(ms, trigger = 'auto') {
   if (state.running) return false;
+  if (trigger === 'manual') allowGameLaunch(); // only a human's click may open the headed Game window
   Object.assign(state, { running: true, stop: false, startedAt: Date.now() });
   const end = Date.now() + ms;
   const tally = { imported: 0, pages: 0, matched: 0, refreshed: 0, errors: 0 };

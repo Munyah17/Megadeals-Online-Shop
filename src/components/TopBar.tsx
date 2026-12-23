@@ -20,10 +20,10 @@ const NOTICES: Notice[] = [
 ];
 
 const TYPE_COLOR: Record<NoticeType, string> = {
-  info: '#7DB8FF',
-  notice: colors.accent,
-  alert: '#FF8A80',
-  promo: '#7EE2A8',
+  info: '#2563EB',
+  notice: '#B45309',
+  alert: colors.danger,
+  promo: '#15803D',
 };
 
 function TopBar() {
@@ -47,10 +47,10 @@ function TopBar() {
         {!isMobile ? (
           <>
             <Pressable accessibilityLabel="Previous announcement" hitSlop={8} onPress={() => setI((v) => (v - 1 + NOTICES.length) % NOTICES.length)}>
-              <Icon name="chevronLeft" size={14} color="#8E96C4" />
+              <Icon name="chevronLeft" size={14} color={colors.muted} />
             </Pressable>
             <Pressable accessibilityLabel="Next announcement" hitSlop={8} onPress={() => setI((v) => (v + 1) % NOTICES.length)}>
-              <Icon name="chevronRight" size={14} color="#8E96C4" />
+              <Icon name="chevronRight" size={14} color={colors.muted} />
             </Pressable>
           </>
         ) : null}
@@ -66,7 +66,7 @@ function TopBar() {
       </View>
       <View style={[s.side, s.sideRight]}>
         <Pressable accessibilityLabel="Dismiss announcement" hitSlop={8} onPress={() => setHidden(true)}>
-          <Icon name="x" size={13} color="#8E96C4" />
+          <Icon name="x" size={13} color={colors.muted} />
         </Pressable>
       </View>
     </View>
@@ -77,18 +77,20 @@ export default memo(TopBar);
 
 const s = StyleSheet.create({
   bar: {
-    backgroundColor: colors.navyDark,
+    backgroundColor: '#FFFFFF',
     flexDirection: 'row',
     alignItems: 'center',
-    minHeight: 30,
-    paddingVertical: 5,
+    minHeight: 44,
+    paddingVertical: 8,
     gap: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
   },
   side: { flexDirection: 'row', alignItems: 'center', gap: 6, minWidth: 20 },
   sideRight: { justifyContent: 'flex-end' },
   msg: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
-  text: { color: '#C9CEE8', fontSize: 12, fontWeight: '500', flexShrink: 1 },
+  text: { color: colors.text, fontSize: 12.5, fontWeight: '500', flexShrink: 1 },
   dots: { flexDirection: 'row', gap: 4, marginLeft: 4 },
-  dot: { width: 4, height: 4, borderRadius: 2, backgroundColor: '#3A4170' },
-  dotOn: { backgroundColor: colors.accent },
+  dot: { width: 4, height: 4, borderRadius: 2, backgroundColor: '#D3D8E5' },
+  dotOn: { backgroundColor: colors.navy },
 });

@@ -31,6 +31,12 @@ const CHROME_CANDIDATES = [
 
 let state = null; // { ctx, page, lastCall, warming }
 let launchQueue = Promise.resolve();
+// Headed windows must only ever appear when a human asked for one. Background
+// paths (image proxy, auto-scheduler, order-time checks) get GameBlockedError.
+let launchOk = false;
+export function allowGameLaunch() { launchOk = true; }
+/** Explicitly open the Game window — the admin's way in for a PX re-clear. */
+export function openGameSession() { launchOk = true; return ensureSession(); }
 
 async function launch() {
   mkdirSync(PROFILE_DIR, { recursive: true });
@@ -48,7 +54,7 @@ async function launch() {
   });
   const page = await ctx.newPage();
   state = { ctx, page, lastCall: 0 };
-  ctx.on('close', () => { state = null; });
+  ctx.on('close', () => { state = null; launchOk = false; });
   await warm();
   minimize(page).catch(() => {});
   return state;
@@ -86,7 +92,13 @@ async function ensureSession() {
         return state;
       } catch { state = null; }
     }
-    return launch();
+    if (!launchOk) throw new GameBlockedError('Game browser is closed — launch it from the admin portal when a scrape needs it.');
+    try {
+      return await launch();
+    } catch (e) {
+      launchOk = false; // consent is one-shot — a failed warm never loops into popup storms
+      throw e;
+    }
   });
   launchQueue = job.catch(() => {});
   return job;
@@ -156,6 +168,7 @@ async function callApi(method, path, body) {
  *  indistinguishable from normal browsing. The pixels are read back through a
  *  same-origin canvas. Returns { data: base64, type } or null. */
 export async function fetchGameImage(url) {
+  if (!state) return null; // an image never justifies opening a window
   try {
     await ensureSession();
     const result = await state.page.evaluate(async (u) => {
